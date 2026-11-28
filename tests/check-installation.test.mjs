@@ -26,3 +26,5 @@ test('checker follows only allowed redirects and produces actionable diagnostics
  const redirect=await checkInstallation('example.com',id,{fetcher:async()=>({code:'redirect',status:302,location:'https://other.test/'})});
  assert.equal(redirect.found,false);assert.equal(redirect.diagnostics[0].code,'redirect_outside_domain');
 });
+
+test('declared domain must match when present',()=>{assert.equal(inspectTracker(tag,id,'example.com').found,true);assert.equal(inspectTracker(tag.replace('defer','data-domain="www.example.com"'),id,'example.com').found,true);assert.equal(inspectTracker(tag.replace('defer','data-domain="other.test"'),id,'example.com').code,'wrong_domain');});

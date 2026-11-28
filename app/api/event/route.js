@@ -1,4 +1,5 @@
 import {createHmac} from 'node:crypto';
+import {domainMatches} from '../../../lib/tracking-domain.mjs';
 import {serverClient} from '../../../lib/supabase';
 import {geography} from '../../../lib/geo';
 export const runtime='nodejs';
@@ -11,6 +12,7 @@ if(Number(req.headers.get('content-length')||0)>4096)return response(origin,413)
 if(/bot|crawler|spider|headless/i.test(req.headers.get('user-agent')||''))return response(origin);
 let p;try{const reader=req.body.getReader();let n=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>4096){await reader.cancel();return response(origin,413);}chunks.push(value);}const b=new Uint8Array(n);let i=0;for(const a of chunks){b.set(a,i);i+=a.length;}p=JSON.parse(new TextDecoder().decode(b));}catch{return response(origin,400);}
 if(!p||typeof p.site!=='string'||!/^[a-f0-9-]{36}$/i.test(p.site)||!kinds.has(p.kind))return response(origin,400);
+if(!domainMatches(p.domain,host))return response(origin,403);
 let source='Direct';try{const h=new URL(p.referrer).hostname.toLowerCase().replace(/^www\./,'');if(h!==host.replace(/^www\./,'')&&h.length<120)source=h;}catch{}
 const campaign=typeof p.campaign==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(p.campaign)?p.campaign:'Unknown';
 const ua=req.headers.get('user-agent')||'';const device=/ipad|tablet/i.test(ua)?'Tablet':/mobile|android|iphone/i.test(ua)?'Mobile':'Desktop / other';
