@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "reliable-capture-20261128-r32",
+  "release": "pageview-sound-20261128-r33",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }
