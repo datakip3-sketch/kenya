@@ -39,8 +39,8 @@ filtered as (select * from base where p_kind='all' or kind=p_kind),
 totals as(select coalesce(sum(count) filter(where kind='pageview'),0) pageviews,coalesce(sum(count) filter(where kind='phone_click'),0) phone,coalesce(sum(count) filter(where kind='whatsapp_click'),0) whatsapp,coalesce(sum(count) filter(where kind!='pageview'),0) events,coalesce(sum(count) filter(where kind='pageview' and minute>=now()-interval '5 minutes'),0) recent from base),
 dims as(select d.dim,d.label,sum(f.count) n from filtered f cross join lateral(values ('source',f.source),('page',f.path),('country',f.country),('region',f.region),('town',f.town),('device',f.device),('campaign',f.campaign),('kind',f.kind)) d(dim,label) group by d.dim,d.label),
 ranked as(select *,row_number() over(partition by dim order by n desc,label) rn from dims),
-daily as(select (minute at time zone 'Africa/Nairobi')::date day,sum(count) n from filtered group by 1)
-select jsonb_build_object('totals',(select to_jsonb(totals) from totals),'series',coalesce((select jsonb_agg(to_jsonb(daily) order by day) from daily),'[]'::jsonb),'breakdowns',coalesce((select jsonb_object_agg(dim,items) from (select dim,jsonb_agg(jsonb_build_object('label',label,'n',n) order by n desc,label) items from ranked where rn<=25 group by dim) t),'{}'::jsonb));
+daily as(select (minute at time zone 'Africa/Nairobi')::date as "day",sum(count) n from filtered group by 1)
+select jsonb_build_object('totals',(select to_jsonb(totals) from totals),'series',coalesce((select jsonb_agg(to_jsonb(daily) order by "day") from daily),'[]'::jsonb),'breakdowns',coalesce((select jsonb_object_agg(dim,items) from (select dim,jsonb_agg(jsonb_build_object('label',label,'n',n) order by n desc,label) items from ranked where rn<=25 group by dim) t),'{}'::jsonb));
 $$;
 revoke all on function public.datakip_report(uuid,integer,text) from public,anon;
 grant execute on function public.datakip_report(uuid,integer,text) to authenticated;
