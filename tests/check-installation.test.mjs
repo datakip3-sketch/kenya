@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {hasTracker,inspectTracker,publicIPv4,redirectTarget,checkInstallation,installationMessage,inspectVerificationFile,checkVerificationFile,checkWordPressInstallation,inspectWordPressConnection} from '../lib/check-installation.mjs';
 const id='12345678-1234-1234-1234-123456789012';
-const tag='<script defer data-website-id="'+id+'" src="https://datakip.co.ke/js/script.js"></script>';
+const tag='<script defer data-website-id="'+id+'" src="https://kenya.hcode.site/js/script.js"></script>';
 test('real tracker markup, wrong IDs and inert markup',()=>{
  assert.ok(hasTracker(tag,id));
- assert.ok(hasTracker("<SCRIPT src='https://datakip.co.ke/js/script.js' data-website-id='"+id+"'></SCRIPT>",id));
+ assert.ok(hasTracker("<SCRIPT src='https://kenya.hcode.site/js/script.js' data-website-id='"+id+"'></SCRIPT>",id));
  assert.equal(inspectTracker(tag.replace(id,'other'),id).code,'wrong_website_id');
- for(const html of [tag.replace('datakip.co.ke','example.com'),'<!-- '+tag+' -->','<template>'+tag+'</template>','<noscript>'+tag+'</noscript>','<textarea>'+tag+'</textarea>','<div title=\''+tag+'\'></div>',tag.replace('defer','type="module"')])assert.equal(hasTracker(html,id),false);
+ for(const html of [tag.replace('kenya.hcode.site','example.com'),'<!-- '+tag+' -->','<template>'+tag+'</template>','<noscript>'+tag+'</noscript>','<textarea>'+tag+'</textarea>','<div title=\''+tag+'\'></div>',tag.replace('defer','type="module"')])assert.equal(hasTracker(html,id),false);
  assert.equal(inspectTracker(tag.replace('defer','type="rocketlazyloadscript"').replace('src=','data-rocket-src='),id).code,'script_delayed');
  assert.equal(inspectTracker(tag.replace('defer','type="text/plain"'),id).code,'script_delayed');
 });
