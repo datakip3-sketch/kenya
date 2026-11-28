@@ -16,7 +16,7 @@ if(!domainMatches(p.domain,host))return response(origin,403);
 let source='Direct';try{const h=new URL(p.referrer).hostname.toLowerCase().replace(/^www\./,'');if(h!==host.replace(/^www\./,'')&&h.length<120)source=h;}catch{}
 const campaign=typeof p.campaign==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(p.campaign)?p.campaign:'Unknown';
 const ua=req.headers.get('user-agent')||'';const device=/ipad|tablet/i.test(ua)?'Tablet':/mobile|android|iphone/i.test(ua)?'Mobile':'Desktop / other';
-try{const geo=await geography(req.headers);const db=serverClient();const {data,error}=await db.rpc('datakip_ingest',{p_site:p.site,p_host:host,p_kind:p.kind,p_path:safePath(p.path),p_source:source,p_campaign:campaign,p_country:geo.country,p_region:geo.region,p_town:geo.town,p_device:device});
+try{let geo={country:'Unknown',region:'Unknown',town:'Unknown'};try{const resolved=await geography(req.headers);if(resolved?.country&&resolved?.region&&resolved?.town)geo=resolved;}catch{}const db=serverClient();const {data,error}=await db.rpc('datakip_ingest',{p_site:p.site,p_host:host,p_kind:p.kind,p_path:safePath(p.path),p_source:source,p_campaign:campaign,p_country:geo.country,p_region:geo.region,p_town:geo.town,p_device:device});
 if(error)return response(origin,503);if(!data)return response(origin,403);
 const key=process.env.DATAKIP_AUDIENCE_SECRET;
 if(p.kind==='pageview'&&key?.length>=32&&typeof p.visitor==='string'&&typeof p.session==='string'&&/^[a-f0-9-]{36}$/i.test(p.visitor)&&/^[a-f0-9-]{36}$/i.test(p.session)){const hash=(label,value)=>createHmac('sha256',key).update(p.site+':'+label+':'+value).digest('hex');await db.rpc('datakip_audience_ping',{p_site:p.site,p_visitor:hash('v',p.visitor),p_session:hash('s',p.session)});}

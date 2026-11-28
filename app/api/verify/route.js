@@ -10,10 +10,22 @@ export async function POST(req){
  try{
   const user=await authenticated(req);if(!user||!user.email_confirmed_at)return json({error:'Verified sign-in required.'},401);
   let input;try{input=JSON.parse(await boundedText(req,1024));}catch{return json({error:'Invalid request.'},400);}
-  const {id,method='script'}=input||{};if(!validSite(id)||!['script','dns','file'].includes(method))return json({error:'Invalid site or verification method.'},400);
+  const {id,method='script',recheck=false}=input||{};if(!validSite(id)||!['script','dns','file'].includes(method))return json({error:'Invalid site or verification method.'},400);
   const db=serverClient();const {data:s,error:readError}=await db.from('datakip_sites').select('id,domain,verification_token,verified_at,verification_method').eq('id',id).eq('owner_id',user.id).maybeSingle();
   if(readError)return json({error:'Could not load website.'},503);
   if(!s)return json({error:'Site not found.'},404);
+  if(s.verified_at&&recheck===true){
+   // Read-only public installation diagnosis, without revoking an existing verified domain.
+   const now=new Date(),cutoff=new Date(now.getTime()-COOLDOWN_MS).toISOString();
+   const {data:claimed,error:claimError}=await db.from('datakip_sites').update({last_install_check_at:now.toISOString()}).eq('id',id).eq('owner_id',user.id).or('last_install_check_at.is.null,last_install_check_at.lt.'+cutoff).select('id').maybeSingle();
+   if(claimError)return json({error:'Could not start installation check.'},503);
+   if(!claimed)return Response.json({ok:false,cooldown:true,retry_after:Math.ceil(COOLDOWN_MS/1000)},{status:429,headers:{'Cache-Control':'no-store','Retry-After':String(Math.ceil(COOLDOWN_MS/1000))}});
+   const [homepage,wordpress]=await Promise.all([checkInstallation(s.domain,s.id),checkWordPressInstallation(s.domain,s.id)]);
+   const diagnostics=[...homepage.diagnostics,...wordpress.diagnostics];
+   const executable=homepage.diagnostics.some(x=>x.code==='script_found');
+   const message=executable?'Tracker markup found in the public homepage. A real browser pageview is still required to confirm delivery.':homepage.found?'Tracker appears delayed or consent-managed. Check that it executes when permitted.':wordpress.found?'WordPress connection found, but executable tracker markup was not confirmed on the public homepage. Check the active theme, cache and plugin settings.':'Tracker markup could not be confirmed. Check the public page source and caches. A blocked server-side check does not prove that the tracker is missing.';
+   return json({ok:true,verified_at:s.verified_at,method:s.verification_method||'dns',executable,wordpress_connected:wordpress.found,diagnostics,message,checked_at:new Date().toISOString()});
+  }
   if(s.verified_at)return json({ok:true,verified_at:s.verified_at,method:s.verification_method||'dns'});
   const now=new Date(),cutoff=new Date(now.getTime()-COOLDOWN_MS).toISOString();
   // Atomically claim a cooldown, including across multiple server instances.

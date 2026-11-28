@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "geo-boundaries-20261128-r29",
+  "release": "page-capture-20261128-r30",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }

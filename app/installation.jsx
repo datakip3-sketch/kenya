@@ -25,7 +25,7 @@ export default function Installation({site,db,script,onVerified}){
  }
  function schedule(at){nextAttempt.current=at;if(alive.current){RetryAt(at);Remaining(Math.max(0,Math.ceil((at-Date.now())/1000)));}}
  async function check(method='script',automatic=false){
-  if(site.verified_at)return;
+  if(site.verified_at&&automatic)return;
   if(!automatic)preferredMethod.current=method;
   if(running.current){if(!automatic)queuedMethod.current=method;return;}
   if(Date.now()<nextAttempt.current){if(!automatic){queuedMethod.current=method;S(previous=>previous||'Check queued. DataKip will run it automatically.');}return;}
@@ -35,7 +35,7 @@ export default function Installation({site,db,script,onVerified}){
   let next=nextCheckAt({status:503});
   try{
    const {data}=await db.auth.getSession();if(!data?.session)throw Error('Sign in again before checking installation.');
-   const r=await fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({id:site.id,method}),cache:'no-store'});
+   const r=await fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({id:site.id,method,recheck:!!site.verified_at}),cache:'no-store'});
    const d=await r.json().catch(()=>({}));if(!alive.current)return;
    if(r.status===429||d.cooldown){
     next=nextCheckAt({status:r.status===429?429:202,retryAfter:d.retry_after??r.headers.get('Retry-After')});
@@ -46,7 +46,7 @@ export default function Installation({site,db,script,onVerified}){
    if(!r.ok){S(d.error||'Unable to check installation (HTTP '+r.status+').');return;}
    if(Array.isArray(d.diagnostics))SetDiagnostics(d.diagnostics);
    CheckedAt(d.checked_at||new Date().toISOString());
-   if(d.ok){S(d.message||'Website verified. Refresh the public website to send a pageview.');latest.current(d);return;}
+   if(d.ok){S(d.message||'Website verified. Refresh the public website to send a pageview.');if(!site.verified_at)latest.current(d);return;}
    S(d.message||'Waiting for installation.');
   }catch(e){if(alive.current)S(e.message||'Unable to check installation.');next=nextCheckAt({status:503});}
   finally{running.current=false;if(alive.current){B(false);schedule(next);}}
@@ -61,7 +61,7 @@ export default function Installation({site,db,script,onVerified}){
   return()=>{clearInterval(timer);clearTimeout(initial);document.removeEventListener('visibilitychange',tick)};
  },[site.id,site.verified_at]);
  useEffect(()=>{
-  if(!retryAt||site.verified_at){Remaining(0);return;}
+  if(!retryAt){Remaining(0);return;}
   const tick=()=>Remaining(Math.max(0,Math.ceil((retryAt-Date.now())/1000)));
   tick();const t=setInterval(tick,1000);return()=>clearInterval(t);
  },[retryAt,site.verified_at]);
@@ -81,7 +81,7 @@ export default function Installation({site,db,script,onVerified}){
  const verified=!!site.verified_at,detected=verified&&site.verification_method==='script',hasPageview=!!activity.pageview;
  const cards=[
  {label:'Domain verification',value:verified?'Verified':'Pending',note:verified?(detected?'Confirmed automatically':'Confirmed by DNS'):busy?'Connecting your website':remaining?'Next check in '+remaining+'s':'Ready to check',icon:'Platform admin',tone:verified?'green':'teal'},
- {label:'Tracking script',value:detected?'Detected':hasPageview?'Sending data':'Waiting',note:detected?'Installation confirmed independently':hasPageview?'A pageview was recorded':'Install and publish your tracker',icon:'Settings & install'},
+ {label:'Tracking script',value:hasPageview?'Sending data':detected?'Connection found':'Waiting',note:hasPageview?'A pageview was recorded':detected?'Verification is not evidence of browser execution':'Install and publish your tracker',icon:'Settings & install'},
  {label:'First pageview',value:hasPageview?'Received':activity.error?'Unavailable':'Waiting',note:hasPageview?'Latest pageview: '+localDate(activity.pageview):verified?'Visit the public website':'Available after verification',icon:'Pages & content',tone:hasPageview?'green':'teal'}
  ];
  return <div className="dk-onboard tw-grid tw-gap-5">
@@ -104,6 +104,8 @@ export default function Installation({site,db,script,onVerified}){
  <div className={'dk-status-row '+(verified?'complete':'waiting')}><Icon name={verified?'check':'clock'} size={19}/><div><b>Domain verified</b><small>{verified?'Ownership check complete':'Waiting for installation check'}</small></div></div>
  <div className={'dk-status-row '+(hasPageview?'complete':'waiting')}><Icon name={hasPageview?'check':'clock'} size={19}/><div><b>Pageview received</b><small>{activity.error?'Could not load activity; retrying':hasPageview?'Analytics has received traffic':'Waiting for first pageview'}</small></div></div>
  {!verified&&<button className="primary dk-wide" disabled={busy||remaining>0} onClick={()=>check(preferredMethod.current)}><Icon name="refresh" size={17}/>{busy?'Checking…':remaining>0?'Connecting automatically…':'Check connection now'}</button>}
+{verified&&<button className="primary dk-wide" disabled={busy||remaining>0} onClick={()=>check("script")}><Icon name="refresh" size={17}/>{busy?"Checking…":remaining>0?"Retry in "+remaining+"s":"Recheck public tracker"}</button>}
+{verified&&activity.loaded&&!activity.error&&!hasPageview&&<p className="dk-install-feedback">Verified, but no pageviews received yet. Open a public page in a private window or enable administrator front-end testing if you own the site. Use the tracker status in the troubleshooting section.</p>}
 {verified&&<p className="dk-onboard-last"><b>Latest recorded event</b><span>{activity.error?'Unavailable':activity.loaded?localDate(activity.last):'Loading…'}</span></p>}
  {status&&<p className="dk-install-feedback" role="status">{verified?status:"Connecting automatically. If this takes longer than expected, open troubleshooting below."}</p>}{!verified&&status&&<details className="dk-install-fallback"><summary>Troubleshoot connection</summary><p>{status}</p><p>For WordPress, use plugin version 1.5.0 or newer. Keep your website ID and consent settings unchanged.</p></details>}{checkedAt&&<p className="muted" style={{fontSize:11}}>Last completed check: {localDate(checkedAt)}</p>}
  {diagnostics.length>0&&<details className="dk-install-fallback"><summary>Technical diagnostics</summary>{diagnostics.map((x,i)=><p key={x.host+":"+i}><b>{x.host}</b>: {String(x.code).replaceAll('_',' ')}{x.status?' (HTTP '+x.status+')':''}{x.fresh?' · fresh response':''}{x.fresh_code?' · fresh retry: '+String(x.fresh_code).replaceAll('_',' '):''}</p>)}</details>}
