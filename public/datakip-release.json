@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "realtime-20261128-r20",
+  "release": "automatic-traffic-20261128-r21",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }

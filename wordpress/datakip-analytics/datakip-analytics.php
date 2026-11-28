@@ -2,8 +2,8 @@
 /**
  * Plugin Name: DataKip Analytics
  * Plugin URI: https://datakip.co.ke/
- * Description: Connect your WordPress website to DataKip, verify installation and enable consent-aware website analytics.
- * Version: 1.3.0
+ * Description: Connect your WordPress website to DataKip, verify installation and enable automatic cookieless website analytics where permitted.
+ * Version: 1.4.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: DataKip
@@ -22,8 +22,8 @@ function datakip_wp_settings() {
     // Preserve valid tracking settings from the earlier PHP-only plugin.
     return wp_parse_args($settings, array(
         'id'=>get_option('datakip_site_id', ''),
-        'code'=>'', 'consent'=>get_option('datakip_manual_consent','1')==='1' ? 'manual' : 'automatic',
-        'audience'=>false, 'vitals'=>true, 'verified'=>'', 'status'=>'not_connected'
+        'code'=>'', 'consent'=>get_option('datakip_manual_consent','0')==='1' ? 'manual' : 'automatic',
+        'audience'=>false, 'include_admin'=>false, 'vitals'=>true, 'verified'=>'', 'status'=>'not_connected'
     ));
 }
 add_action('admin_menu', function() {
@@ -51,10 +51,11 @@ add_action('admin_post_datakip_wp_save', function() {
     }
     if ($s['id'] !== $id) { $s['verified']=''; $s['status']='pending'; }
     $s['id']=$id; $s['code']='';
-    $mode = isset($_POST['consent']) && is_string($_POST['consent']) ? sanitize_key(wp_unslash($_POST['consent'])) : 'manual';
+    $mode = isset($_POST['consent']) && is_string($_POST['consent']) ? sanitize_key(wp_unslash($_POST['consent'])) : $s['consent'];
     $s['consent'] = $mode === 'automatic' ? 'automatic' : 'manual';
     $s['audience'] = $s['consent']==='manual' && !empty($_POST['audience']);
     $s['vitals'] = !empty($_POST['vitals']);
+    $s['include_admin'] = !empty($_POST['include_admin']);
     update_option('datakip_wp_settings', $s, false);
     datakip_wp_notice('Settings saved. Clear your page cache, visit your public website, and return to DataKip to check the connection.', 'success');
     datakip_wp_redirect();
@@ -87,20 +88,21 @@ function datakip_wp_page() {
         <p>Add your website in DataKip, open Settings &amp; install, choose WordPress and copy its website ID. Paste it below.</p>
         <label for="datakip-website-id"><strong>DataKip website ID</strong></label><br>
         <input id="datakip-website-id" name="website_id" type="text" autocomplete="off" class="large-text" maxlength="36" required value="<?php echo esc_attr($connected?$s['id']:''); ?>" placeholder="Paste the website ID from DataKip" style="margin:6px 0 12px">
-        <h2>2. Privacy and tracking</h2>
+        <h2>2. Traffic measurement</h2>
         <fieldset><legend class="screen-reader-text">Consent mode</legend>
-          <p><label><input type="radio" name="consent" value="manual" <?php checked($s['consent'],'manual'); ?>> Wait for consent manager (recommended)</label></p>
-          <p><label><input type="radio" name="consent" value="automatic" <?php checked($s['consent'],'automatic'); ?>> Automatic cookieless tracking only where permitted</label></p>
+          <p><label><input type="radio" name="consent" value="automatic" <?php checked($s['consent'],'automatic'); ?>> Automatic cookieless tracking (where permitted)</label></p>
+          <p><label><input type="radio" name="consent" value="manual" <?php checked($s['consent'],'manual'); ?>> Wait for my existing consent manager</label></p>
         </fieldset>
-        <p>Manual mode requires your consent manager to call <code>window.datakip('consent', true)</code> after permission and <code>window.datakip('consent', false)</code> when withdrawn.</p>
+        <p>Automatic mode records aggregate traffic without visitor cookies or browser IDs. Use manual mode wherever prior consent is required. For manual integration, call <code>window.datakip('consent', true)</code> only after permission and <code>window.datakip('consent', false)</code> on withdrawal.</p>
         <p><label><input type="checkbox" name="audience" value="1" <?php checked($s['audience']); ?>> Enable consent-based browser and session measurement (manual mode only)</label></p>
         <p><label><input type="checkbox" name="vitals" value="1" <?php checked($s['vitals']); ?>> Collect Core Web Vitals when tracking is enabled</label></p>
-        <p>Administrator visits are excluded. The plugin loads a script from datakip.co.ke and sends permitted aggregate events to DataKip. No phone numbers or form values are sent by the tracker.</p>
+        <p><label><input type="checkbox" name="include_admin" value="1" <?php checked($s['include_admin']); ?>> Include my own logged-in front-end visits for testing</label></p>
+        <p>The plugin loads a script from datakip.co.ke and sends permitted aggregate events to DataKip. No phone numbers or form values are sent by the tracker.</p>
         <?php submit_button('Save settings'); ?>
       </form>
       <div style="background:white;border:1px solid #D6E7E6;border-radius:10px;padding:20px;margin-bottom:16px">
         <h2 style="margin-top:0">3. Visit your website and check DataKip</h2>
-        <p>Clear WordPress and CDN caches. Open the public homepage in a private window, allow analytics consent where applicable, then return to DataKip. The dashboard checks the connection automatically and shows the first recorded pageview.</p>
+        <p>Clear WordPress and CDN caches. Open the public homepage, then return to DataKip. Use a private window if logged-in visits are excluded. Honor any applicable consent requirements. The dashboard checks the connection automatically and shows the first recorded pageview.</p>
         <p><a class="button button-primary" href="https://datakip.co.ke/" target="_blank" rel="noopener noreferrer">Check connection in DataKip</a></p>
       </div>
       <?php if ($connected): ?><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><input type="hidden" name="action" value="datakip_wp_disconnect"><?php wp_nonce_field('datakip_wp_disconnect'); ?><button class="button" type="submit">Disconnect and remove tracking</button></form><?php endif; ?>
@@ -108,14 +110,15 @@ function datakip_wp_page() {
     <?php
 }
 add_action('wp_head', function() {
-    if (is_admin() || current_user_can('manage_options') || is_feed()) return;
+    if (is_admin() || is_feed()) return;
     $s=datakip_wp_settings(); if (!datakip_wp_valid_id($s['id'])) return;
+    if (current_user_can('manage_options') && empty($s['include_admin'])) return;
     $mode=$s['consent']==='automatic'?'automatic':'manual';
     $audience=$mode==='manual'&&!empty($s['audience'])?'consent':'off';
     $vitals=!empty($s['vitals'])?'on':'off';
     $domain = strtolower((string)wp_parse_url(home_url('/'),PHP_URL_HOST));
     if (!$domain) return;
-    printf('<script defer data-domain="%s" data-website-id="%s" data-consent="%s" data-audience="%s" data-vitals="%s" src="https://datakip.co.ke/js/script.js"></script>'."\n",esc_attr($domain),esc_attr($s['id']),esc_attr($mode),esc_attr($audience),esc_attr($vitals));
+    printf('<script defer data-domain="%s" data-website-id="%s" data-consent="%s" data-audience="%s" data-vitals="%s" src="https://datakip.co.ke/js/script.js?v=1.4.0"></script>'."\n",esc_attr($domain),esc_attr($s['id']),esc_attr($mode),esc_attr($audience),esc_attr($vitals));
 }, 20);
 
 // Public, read-only installation evidence. The values come only from the

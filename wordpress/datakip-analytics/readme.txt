@@ -3,7 +3,7 @@ Contributors: datakip
 Tags: analytics, privacy, website analytics
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPL-2.0-or-later
 
 == Description ==
@@ -12,13 +12,16 @@ Connect a website registered in DataKip using only its website ID. The plugin in
 == Installation ==
 1. Register your website in DataKip.
 2. Upload and activate the ZIP in WordPress.
-3. In Settings > DataKip Analytics, paste the website ID, choose consent settings and save.
+3. In Settings > DataKip Analytics, paste the website ID, save the tracking mode suitable for your site.
 4. Clear WordPress and CDN caches, visit the public website (not as an administrator), and return to DataKip to check the connection.
 
 == Privacy ==
-Manual consent is the default; integrate your consent manager before enabling tracking. Automatic cookieless measurement is available only where permitted. The tracker respects browser privacy signals. No phone numbers or form values are recorded. Optional audience measurement uses storage only after permission. Disconnect or deactivate and purge caches to remove the tracking script.
+New installations default to automatic cookieless aggregate measurement where permitted. Existing saved settings are preserved; manual mode remains available wherever prior consent is required. Audience IDs remain disabled in automatic mode. The tracker respects browser privacy signals. No phone numbers or form values are recorded. Optional audience measurement uses storage only after permission. Disconnect or deactivate and purge caches to remove the tracking script.
 
 == Changelog ==
+= 1.4.0 =
+Simpler automatic aggregate tracking defaults for new installations, optional administrator front-end test visits, and cache-versioned script URL.
+
 = 1.3.0 =
 Automatic WordPress connection check independent of cached homepage HTML. Existing settings are retained.
 
