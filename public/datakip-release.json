@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "minilytics-20261128-r9",
+  "release": "icons-20261128-r10",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }
