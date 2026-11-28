@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "site-live-health-20261128-r31",
+  "release": "reliable-capture-20261128-r32",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }
