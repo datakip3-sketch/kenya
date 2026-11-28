@@ -1,7 +1,7 @@
 import {resolveTxt} from 'node:dns/promises';
 import {authenticated,serverClient} from '../../../lib/supabase';
 import {boundedText,validSite} from '../../../lib/integrations';
-import {checkInstallation} from '../../../lib/check-installation.mjs';
+import {checkInstallation,installationMessage} from '../../../lib/check-installation.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -19,16 +19,16 @@ export async function POST(req){
   const {data:claimed,error:claimError}=await db.from('datakip_sites').update({last_install_check_at:now.toISOString()}).eq('id',id).eq('owner_id',user.id).is('verified_at',null).or('last_install_check_at.is.null,last_install_check_at.lt.'+cutoff).select('id').maybeSingle();
   if(claimError)return json({error:'Could not start verification.'},503);
   if(!claimed)return json({error:'A check was just requested. Try again in 30 seconds.'},429);
-  let found=false;
+  let found=false,result=null;
   if(method==='dns'){
    try{const rows=await resolveTxt('_datakip.'+s.domain);found=rows.some(row=>row.join('')==='datakip-verification='+s.verification_token);}catch{}
   }else{
-   const result=await checkInstallation(s.domain,s.id);found=result.found;
+   result=await checkInstallation(s.domain,s.id);found=result.found;
   }
-  if(!found)return json({ok:false,pending:true,message:method==='dns'?'DNS TXT record not found.':'Tracking code not found yet. Install the exact code on your public HTTPS homepage, then check again.'},200);
+  if(!found)return json({ok:false,pending:true,message:method==='dns'?'DNS TXT record not found.':installationMessage(result),diagnostics:result?.diagnostics||[]},200);
   const verifiedAt=new Date().toISOString();
   const {error}=await db.from('datakip_sites').update({verified_at:verifiedAt,verification_method:method}).eq('id',id).eq('owner_id',user.id).is('verified_at',null);
   if(error)return json({error:'Could not save verification.'},503);
-  return json({ok:true,verified_at:verifiedAt,method});
+  return json({ok:true,verified_at:verifiedAt,method,message:result?installationMessage(result):'Domain verified using DNS.',diagnostics:result?.diagnostics||[]});
  }catch{return json({error:'Verification service is unavailable. Please try again.'},503);}
 }

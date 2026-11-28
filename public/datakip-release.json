@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "wordpress-20261128-r14",
+  "release": "verify-20261128-r15",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }
