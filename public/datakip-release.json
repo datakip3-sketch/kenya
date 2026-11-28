@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "geoengine-20261128-r24",
+  "release": "capture-live-20261128-r25",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }

@@ -2,11 +2,11 @@ import {createHmac} from 'node:crypto';
 import {domainMatches} from '../../../lib/tracking-domain.mjs';
 import {serverClient} from '../../../lib/supabase';
 import {geography} from '../../../lib/geo';
+import {safePath} from '../../../lib/safe-path.mjs';
 export const runtime='nodejs';
 const kinds=new Set(['pageview','phone_click','whatsapp_click','email_click','outbound_click','download','directions_click','goal','form_submit','quote_request','signup','checkout_start','add_to_cart','booking','not_found']);
 function response(origin,status=204){return new Response(null,{status,headers:{'Access-Control-Allow-Origin':origin||'null','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','Cache-Control':'no-store'}});}
 export async function OPTIONS(req){return response(req.headers.get('origin'));}
-function safePath(p){return String(p||'/').split('?')[0].split('#')[0].split('/').map(s=>/(@|%40|\d{5,}|[a-f0-9-]{20,}|^[A-Za-z0-9_-]{32,}$)/i.test(s)?':redacted':s).join('/').slice(0,240)||'/';}
 export async function POST(req){const origin=req.headers.get('origin');let host;try{const u=new URL(origin);if(!['https:','http:'].includes(u.protocol))throw Error();host=u.hostname.toLowerCase();}catch{return response(null,403);}
 if(Number(req.headers.get('content-length')||0)>4096)return response(origin,413);
 if(req.headers.get('sec-gpc')==='1'||req.headers.get('dnt')==='1'||/bot|crawler|spider|headless/i.test(req.headers.get('user-agent')||''))return response(origin,202);
