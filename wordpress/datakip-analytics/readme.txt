@@ -3,24 +3,22 @@ Contributors: datakip
 Tags: analytics, privacy, website analytics
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPL-2.0-or-later
 
 == Description ==
-Connect a website registered in DataKip. The plugin publishes the DataKip tracking script and can confirm the public website installation using a temporary owner-issued setup code.
-An account at https://datakip.co.ke/ is required.
+Connect a website registered in DataKip using only its website ID. The plugin injects the domain-aware tracking script. DataKip independently verifies the public homepage and displays incoming analytics. An account at https://datakip.co.ke/ is required.
 
 == Installation ==
-1. Add your website in DataKip.
-2. Download the ZIP, then upload and activate it via Plugins > Add New > Upload Plugin.
-3. Open Settings > DataKip Analytics. Paste a setup code generated for your registered website.
-4. Choose your consent mode and save. Clear page and CDN caches.
-5. Click Confirm website. DataKip checks the registered public HTTPS homepage.
-6. Return to DataKip to view your reports.
+1. Register your website in DataKip.
+2. Upload and activate the ZIP in WordPress.
+3. In Settings > DataKip Analytics, paste the website ID, choose consent settings and save.
+4. Clear WordPress and CDN caches, visit the public website (not as an administrator), and return to DataKip to check the connection.
+5. If verification has just completed, refresh the public website once.
 
 == Privacy ==
-The plugin loads https://datakip.co.ke/js/script.js and communicates with https://datakip.co.ke/api/wordpress for an administrator-initiated confirmation. A temporary setup code and the site's domain are sent for confirmation. The tracker sends permitted aggregate events to DataKip. Consent mode is manual by default; integrate your consent manager before enabling visitor tracking. The optional audience mode uses browser storage after permission. No phone numbers or form values are recorded by the tracker. DataKip does not count completed phone calls. Deactivate or disconnect the plugin and clear cached pages to remove the injected script.
+Manual consent is the default; integrate your consent manager before enabling tracking. Automatic cookieless measurement is available only where permitted. The tracker respects browser privacy signals. No phone numbers or form values are recorded. Optional audience measurement uses storage only after permission. Disconnect or deactivate and purge caches to remove the tracking script.
 
 == Changelog ==
-= 1.1.0 =
-Installable plugin package, owner-issued setup codes, domain confirmation, admin-only configuration, privacy controls and connection status.
+= 1.2.0 =
+Simpler website ID connection, data-domain support, and dashboard-based verification and activity status. Existing IDs and privacy choices are retained.
