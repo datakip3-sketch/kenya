@@ -3,7 +3,7 @@
  * Plugin Name: DataKip Analytics
  * Plugin URI: https://datakip.co.ke/
  * Description: Connect your WordPress website to DataKip, verify installation and enable consent-aware website analytics.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: DataKip
@@ -100,7 +100,7 @@ function datakip_wp_page() {
       </form>
       <div style="background:white;border:1px solid #D6E7E6;border-radius:10px;padding:20px;margin-bottom:16px">
         <h2 style="margin-top:0">3. Visit your website and check DataKip</h2>
-        <p>Clear WordPress and CDN caches. Open the public homepage in a private window, allow analytics consent where applicable, then return to DataKip. The dashboard checks the installed script and shows the first recorded pageview. If verification just completed, refresh the public page once.</p>
+        <p>Clear WordPress and CDN caches. Open the public homepage in a private window, allow analytics consent where applicable, then return to DataKip. The dashboard checks the connection automatically and shows the first recorded pageview.</p>
         <p><a class="button button-primary" href="https://datakip.co.ke/" target="_blank" rel="noopener noreferrer">Check connection in DataKip</a></p>
       </div>
       <?php if ($connected): ?><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><input type="hidden" name="action" value="datakip_wp_disconnect"><?php wp_nonce_field('datakip_wp_disconnect'); ?><button class="button" type="submit">Disconnect and remove tracking</button></form><?php endif; ?>
@@ -117,3 +117,26 @@ add_action('wp_head', function() {
     if (!$domain) return;
     printf('<script defer data-domain="%s" data-website-id="%s" data-consent="%s" data-audience="%s" data-vitals="%s" src="https://datakip.co.ke/js/script.js"></script>'."\n",esc_attr($domain),esc_attr($s['id']),esc_attr($mode),esc_attr($audience),esc_attr($vitals));
 }, 20);
+
+// Public, read-only installation evidence. The values come only from the
+// administrator-saved option and the configured WordPress home URL.
+add_action('rest_api_init', function() {
+    register_rest_route('datakip/v1', '/connection', array(
+        'methods' => 'GET',
+        'permission_callback' => '__return_true',
+        'callback' => function() {
+            $s = datakip_wp_settings();
+            $domain = strtolower((string)wp_parse_url(home_url('/'), PHP_URL_HOST));
+            if (!datakip_wp_valid_id($s['id']) || !$domain) {
+                return new WP_Error('datakip_not_connected', 'DataKip is not configured.', array('status'=>404));
+            }
+            $response = new WP_REST_Response(array(
+                'protocol'=>'datakip-connection-v1',
+                'website_id'=>$s['id'],
+                'domain'=>$domain
+            ), 200);
+            $response->header('Cache-Control', 'no-store, max-age=0');
+            return $response;
+        }
+    ));
+});

@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "verify-file-20261128-r18",
+  "release": "simple-connect-20261128-r19",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }

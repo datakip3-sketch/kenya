@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {hasTracker,inspectTracker,publicIPv4,redirectTarget,checkInstallation,installationMessage,inspectVerificationFile,checkVerificationFile} from '../lib/check-installation.mjs';
+import {hasTracker,inspectTracker,publicIPv4,redirectTarget,checkInstallation,installationMessage,inspectVerificationFile,checkVerificationFile,checkWordPressInstallation,inspectWordPressConnection} from '../lib/check-installation.mjs';
 const id='12345678-1234-1234-1234-123456789012';
 const tag='<script defer data-website-id="'+id+'" src="https://datakip.co.ke/js/script.js"></script>';
 test('real tracker markup, wrong IDs and inert markup',()=>{
@@ -50,4 +50,14 @@ test('dedicated verification file requires matching challenge and script, and do
  assert.equal(inspectVerificationFile(html.replace(id,'wrong'),id,'example.com',token),false);
  const urls=[];const result=await checkVerificationFile('example.com',id,token,{fetcher:async url=>{urls.push(url);return url==='https://example.com/'+verificationFilename(id)?{code:'html',status:200,html}:{code:'redirect',status:302,location:'https://example.com/'};}});
  assert.ok(result.found);assert.equal(urls.length,2);assert.ok(urls.every(url=>!url.includes(token)));
+});
+
+test('WordPress verifies saved ID without sending it in URL, rejects wrong domain or ID',async()=>{
+ const body=JSON.stringify({protocol:'datakip-connection-v1',website_id:id,domain:'example.com'});
+ assert.ok(inspectWordPressConnection(body,id,'www.example.com'));
+ assert.equal(inspectWordPressConnection(body,'wrong','example.com'),false);
+ assert.equal(inspectWordPressConnection(body,id,'evil.example.com'),false);
+ const calls=[];
+ const result=await checkWordPressInstallation('example.com',id,{fetcher:async (url,deadline,opts)=>{calls.push(url);assert.ok(opts.json);return url.includes('/wp-json/')?{code:'json',status:200,html:body}:{code:'http_error',status:404};}});
+ assert.ok(result.found);assert.ok(calls.every(u=>!u.includes(id)));
 });
