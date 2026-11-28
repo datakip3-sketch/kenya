@@ -1,1 +1,317 @@
-{}
+{
+  "nandi": {
+    "column": 0,
+    "row": 0,
+    "original": "Contea_di_Nandi_flag.svg.webp",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "elgeyomarakwet": {
+    "column": 1,
+    "row": 0,
+    "original": "Elgeyo_Marakwet_Flag.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "baringo": {
+    "column": 2,
+    "row": 0,
+    "original": "Flag_of_Baringo_County.svg.webp",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "bomet": {
+    "column": 3,
+    "row": 0,
+    "original": "Flag_of_Bomet_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "bungoma": {
+    "column": 4,
+    "row": 0,
+    "original": "Flag_of_Bungoma_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "busia": {
+    "column": 0,
+    "row": 1,
+    "original": "Flag_of_Busia_County,_Kenya.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "embu": {
+    "column": 1,
+    "row": 1,
+    "original": "Flag_of_Embu_County,_Kenya.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "garissa": {
+    "column": 2,
+    "row": 1,
+    "original": "Flag_of_Garissa_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "homabay": {
+    "column": 3,
+    "row": 1,
+    "original": "Flag_of_Homa_Bay_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "isiolo": {
+    "column": 4,
+    "row": 1,
+    "original": "Flag_of_Isiolo_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "kakamega": {
+    "column": 0,
+    "row": 2,
+    "original": "Flag_of_Kakamega_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "kericho": {
+    "column": 1,
+    "row": 2,
+    "original": "Flag_of_Kericho_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "kilifi": {
+    "column": 2,
+    "row": 2,
+    "original": "Flag_of_Kilifi_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "kirinyaga": {
+    "column": 3,
+    "row": 2,
+    "original": "Flag_of_Kirinyaga_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "kisii": {
+    "column": 4,
+    "row": 2,
+    "original": "Flag_of_Kisii_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "kisumu": {
+    "column": 0,
+    "row": 3,
+    "original": "Flag_of_Kisumu_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "kitui": {
+    "column": 1,
+    "row": 3,
+    "original": "Flag_of_Kitui_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "laikipia": {
+    "column": 2,
+    "row": 3,
+    "original": "Flag_of_Laikipia_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "machakos": {
+    "column": 3,
+    "row": 3,
+    "original": "Flag_of_Machakos_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "makueni": {
+    "column": 4,
+    "row": 3,
+    "original": "Flag_of_Makueni_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "mandera": {
+    "column": 0,
+    "row": 4,
+    "original": "Flag_of_Mandera_County,_Kenya.svg.webp",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "marsabit": {
+    "column": 1,
+    "row": 4,
+    "original": "Flag_of_Marsabit_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "migori": {
+    "column": 2,
+    "row": 4,
+    "original": "Flag_of_Migori_County,_Kenya.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "mombasa": {
+    "column": 3,
+    "row": 4,
+    "original": "Flag_of_Mombasa_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "muranga": {
+    "column": 4,
+    "row": 4,
+    "original": "Flag_of_Murang'a_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "nairobi": {
+    "column": 0,
+    "row": 5,
+    "original": "Flag_of_Nairobi_County.svg.webp",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "nakuru": {
+    "column": 1,
+    "row": 5,
+    "original": "Flag_of_Nakuru_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "narok": {
+    "column": 2,
+    "row": 5,
+    "original": "Flag_of_Narok_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "nyamira": {
+    "column": 3,
+    "row": 5,
+    "original": "Flag_of_Nyamira_County.svg.webp",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "nyandarua": {
+    "column": 4,
+    "row": 5,
+    "original": "Flag_of_Nyandarua_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "nyeri": {
+    "column": 0,
+    "row": 6,
+    "original": "Flag_of_Nyeri_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "samburu": {
+    "column": 1,
+    "row": 6,
+    "original": "Flag_of_Samburu_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "siaya": {
+    "column": 2,
+    "row": 6,
+    "original": "Flag_of_Siaya_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "taitataveta": {
+    "column": 3,
+    "row": 6,
+    "original": "Flag_of_Taita_Taveta_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "tanariver": {
+    "column": 4,
+    "row": 6,
+    "original": "Flag_of_Tana_River_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "transnzoia": {
+    "column": 0,
+    "row": 7,
+    "original": "Flag_of_Trans_Nzoia_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "turkana": {
+    "column": 1,
+    "row": 7,
+    "original": "Flag_of_Turkana_County.svg.webp",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "uasingishu": {
+    "column": 2,
+    "row": 7,
+    "original": "Flag_of_Uasin_Gishu_County.gif",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "wajir": {
+    "column": 3,
+    "row": 7,
+    "original": "Flag_of_Wajir_County,_Kenya.svg.webp",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "westpokot": {
+    "column": 4,
+    "row": 7,
+    "original": "Flag_of_West_Pokot_County.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "kajiado": {
+    "column": 0,
+    "row": 8,
+    "original": "Kajiado_Flag.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "kiambu": {
+    "column": 1,
+    "row": 8,
+    "original": "Kiambu_County_Flag.svg.webp",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "kwale": {
+    "column": 2,
+    "row": 8,
+    "original": "Kwale_County_Flag.svg.webp",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "lamu": {
+    "column": 3,
+    "row": 8,
+    "original": "Lamu_County_Flag.png",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  },
+  "vihiga": {
+    "column": 4,
+    "row": 8,
+    "original": "Vihiga_County_Flag.svg.webp",
+    "provenance": "User-supplied county flags.zip",
+    "license": "Not independently verified"
+  }
+}

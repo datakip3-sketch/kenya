@@ -1,0 +1,2 @@
+# Country flags
+Source: https://github.com/ashleedawg/flags (master tree 063a32c465cf4eeb2c95511f7f6459dece6f71fb). Upstream README describes the icons as free to use; no separate formal license file was found. 246 ISO-style country and territory PNGs are generated locally from upstream's published base64 PNG data at npm build/dev time. KE, US and GB were checked byte-for-byte against the upstream PNG files. No remote flag requests are needed.

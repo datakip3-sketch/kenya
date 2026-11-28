@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "icons-20261128-r10",
+  "release": "flags-20261128-r11",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }

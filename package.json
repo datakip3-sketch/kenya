@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/copy-vitals.mjs && next build && node scripts/package-hcode.mjs",
+    "build": "node scripts/install-country-flags.mjs && node scripts/copy-vitals.mjs && next build && node scripts/package-hcode.mjs",
     "start": "node .output/server/index.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "predev": "node scripts/install-country-flags.mjs"
   },
   "dependencies": {
     "next": "15.5.12",
