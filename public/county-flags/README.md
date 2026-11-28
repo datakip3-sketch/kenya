@@ -1,2 +1,4 @@
 # Kenya county flag assets
 45 distinct county flags imported from the user-supplied `county flags.zip`. Optimized 360×432 WebP sprite, 5 columns × 9 rows, 72×48 pixel tile with transparency and original aspect ratio retained. Manifest records the original named file and sprite position. Unrelated images and duplicates were excluded. The alternate Nyamira JPG was not used; the named Flag_of_Nyamira_County.svg.webp was selected. Meru and Tharaka Nithi were absent and retain a generic location icon. The archive did not include per-file author/license records; verify rights and any required attribution before redistribution. Reference page: https://en.wikipedia.org/wiki/Flags_of_counties_of_Kenya (not independently inspected).
+
+Meru and Tharaka Nithi were added from the user's individual image uploads, optimized to local WebP files. All 47 counties now have an image; source licenses remain unverified.

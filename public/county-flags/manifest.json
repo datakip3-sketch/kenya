@@ -313,5 +313,17 @@
     "original": "Vihiga_County_Flag.svg.webp",
     "provenance": "User-supplied county flags.zip",
     "license": "Not independently verified"
+  },
+  "meru": {
+    "path": "/county-flags/meru.webp",
+    "original": "Flag_of_Meru_County.png",
+    "provenance": "User-supplied individual county flag",
+    "license": "Not independently verified"
+  },
+  "tharakanithi": {
+    "path": "/county-flags/tharakanithi.webp",
+    "original": "tharaka nithi flag.jpg",
+    "provenance": "User-supplied individual county flag",
+    "license": "Not independently verified"
   }
 }

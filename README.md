@@ -55,3 +55,6 @@ CoreUI Icons Free (CC BY 4.0) vectors are used for dashboard navigation and cont
 
 ### Local geography flags (r11)
 Country flags use 246 PNG assets from [ashleedawg/flags](https://github.com/ashleedawg/flags), generated locally at build/dev time; upstream README states free to use. County flags use the 45 distinct named images provided in the user's archive, optimized as a local WebP sprite. Meru and Tharaka Nithi were not supplied and use neutral icons. Nyamira uses the explicitly named PNG-derived WebP source instead of the alternate JPG. Individual county image rights/attribution could not be verified from the archive; see the manifest and source notes. All existing country/county filters and maps remain intact; no database change.
+
+### DataKip brand refresh (r12)
+Urbanist variable font (SIL OFL 1.1, official Google Fonts repository) is self-hosted and applied across the interface. Brand palette: #17252A ink, #2B7A78 primary, #3AAFA9 accent, #DEF2F1 mint, #FEFFFF white. Status indicators and third-party brand marks retain meaningful colors. Meru and Tharaka Nithi flags use the two user-provided local WebP images; all 47 county mappings are covered. See public/fonts/OFL.txt and public/county-flags/README.md. No new npm dependency or database migration is required.
