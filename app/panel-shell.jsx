@@ -2,13 +2,14 @@
 import {useEffect,useRef,useState} from 'react';
 
 const groups=[
- ['Analytics',['Overview','Traffic sources','Geography','Pages & content','Devices','Audience & sessions','Core Web Vitals']],
+ ['Analytics',['Your websites','Overview','Traffic sources','Geography','Pages & content','Devices','Audience & sessions','Core Web Vitals']],
  ['Engagement',['Call clicks','WhatsApp','Events','Conversions','Campaign builder','Lead management']],
  ['Business',['Revenue','Monitoring','Reports']],
  ['Workspace',['Team','Email alerts','Billing','Settings & install']],
  ['Administration',['Platform admin']]
 ];
 const shapes={
+ 'Your websites':'M3 4h18v16H3z M3 9h18 M7 7h.1 M10 7h.1',
  'Overview':'M3 10 12 3l9 7v10H3z M9 20v-7h6v7',
  'Traffic sources':'M4 18 10 12l4 4 7-9 M15 7h6v6',
  'Geography':'M12 22s7-7.2 7-13a7 7 0 1 0-14 0c0 5.8 7 13 7 13z M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
@@ -44,7 +45,7 @@ const shapes={
 };
 export function Icon({name,size=20}){return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={shapes[name]||shapes.Overview}/></svg>}
 export function Brand(){return <span className="brand"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><path d="M10 27V19h4v8zm8 0V13h4v14zm8 0V8h4v19z" fill="white"/><path d="M9 32h22" stroke="white" strokeWidth="1.7" strokeLinecap="round"/></svg><span>DataKip</span></span>}
-export default function PanelShell({tab,setTab,sites,siteId,setSiteId,session,onSignOut,name,setName,domain,setDomain,add,addingSite,message,clearMessage,children}){
+export default function PanelShell({tab,setTab,sites,siteId,setSiteId,session,onSignOut,name,setName,domain,setDomain,add,addingSite,openAddRequest,message,clearMessage,children}){
  const [collapsed,setCollapsed]=useState(false),[mobile,setMobile]=useState(false),[query,setQuery]=useState(''),[searchOpen,setSearchOpen]=useState(false),[profile,setProfile]=useState(false),[adding,setAdding]=useState(false);
  const dialog=useRef(null),searchRef=useRef(null),addTrigger=useRef(null);
  const isAdmin=session.user.app_metadata?.datakip_role==='admin';
@@ -54,6 +55,7 @@ export default function PanelShell({tab,setTab,sites,siteId,setSiteId,session,on
  function choose(value){setTab(value);setMobile(false);setSearchOpen(false);setQuery('');setProfile(false);}
  function selectSite(id){setSiteId(id);choose('Overview');}
  function openAdd(){clearMessage();setAdding(true);setMobile(false);setProfile(false);setSearchOpen(false);}
+ useEffect(()=>{if(openAddRequest>0)openAdd()},[openAddRequest]);
  useEffect(()=>{try{setCollapsed(localStorage.getItem('datakip.sidebar')==='collapsed');}catch{}},[]);
  function collapse(){setCollapsed(v=>{try{localStorage.setItem('datakip.sidebar',v?'expanded':'collapsed');}catch{}return !v;});}
  useEffect(()=>{if(adding&&!dialog.current?.open)dialog.current?.showModal();else if(!adding&&dialog.current?.open)dialog.current.close();},[adding]);
@@ -63,7 +65,7 @@ export default function PanelShell({tab,setTab,sites,siteId,setSiteId,session,on
  return <div className={'dk-layout'+(collapsed?' dk-collapsed':'')+(mobile?' dk-mobile-open':'')}>
  {mobile&&<button type="button" className="dk-overlay" aria-label="Close navigation" onClick={()=>setMobile(false)}/>}
  <aside className="dk-sidebar" aria-label="Main navigation">
- <div className="dk-brand-row"><button className="dk-brand-button" onClick={()=>choose('Overview')} aria-label="DataKip overview"><Brand/></button><button className="dk-collapse" onClick={collapse} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} title={collapsed?'Expand sidebar':'Collapse sidebar'}><Icon name={collapsed?'right':'left'} size={17}/></button><button className="dk-mobile-close dk-icon-button" onClick={()=>setMobile(false)} aria-label="Close menu"><Icon name="close"/></button></div>
+ <div className="dk-brand-row"><button className="dk-brand-button" onClick={()=>choose('Your websites')} aria-label="DataKip websites"><Brand/></button><button className="dk-collapse" onClick={collapse} aria-label={collapsed?'Expand sidebar':'Collapse sidebar'} title={collapsed?'Expand sidebar':'Collapse sidebar'}><Icon name={collapsed?'right':'left'} size={17}/></button><button className="dk-mobile-close dk-icon-button" onClick={()=>setMobile(false)} aria-label="Close menu"><Icon name="close"/></button></div>
  <div className="dk-side-scroll"><div className="dk-site-box"><span className="dk-site-logo"><Icon name="globe"/></span><div className="dk-side-site"><small>Current website</small><strong>{selected?.name||'No website yet'}</strong></div></div>
  <nav>{visible.map(([label,items])=><section className="dk-nav-group" key={label}><div className="dk-nav-label">{label}</div>{items.map(n=><button type="button" key={n} className={'dk-nav-link'+(n===tab?' active':'')} aria-current={n===tab?'page':undefined} aria-label={n} title={collapsed?n:undefined} onClick={()=>choose(n)}><Icon name={n}/><span>{n}</span></button>)}</section>)}</nav>
  <div className="dk-sidebar-bottom"><button type="button" className="dk-add-compact" onClick={openAdd} title="Add website" aria-label="Add website"><Icon name="plus"/><span>Add website</span></button></div></div>

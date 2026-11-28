@@ -1,0 +1,97 @@
+'use client';
+import {useEffect,useId,useMemo,useRef,useState} from 'react';
+import {Icon} from './panel-shell';
+import {CountyMap,ReportTools} from './modules';
+
+const fmt=v=>Number(v||0).toLocaleString('en-KE');
+const names={pageview:'Pageviews',phone_click:'Call clicks',whatsapp_click:'WhatsApp clicks',all:'All recorded events',email_click:'Email clicks',outbound_click:'Outbound clicks',download:'Downloads',directions_click:'Directions clicks',goal:'Custom goals',form_submit:'Form submissions',quote_request:'Quote requests',signup:'Signups',checkout_start:'Checkout starts',add_to_cart:'Add to cart',booking:'Bookings',not_found:'404 events'};
+const dims={source:'Referrers',campaign:'Campaigns',country:'Countries',region:'Counties / regions',town:'Towns / cities',page:'Pages',device:'Devices',kind:'Event types'};
+const filterable=new Set(['source','country','region','town','page']);
+const glyph={source:'Traffic sources',campaign:'Campaign builder',country:'globe',region:'Geography',town:'Geography',page:'Pages & content',device:'Devices',kind:'Events'};
+const groups=[['Acquisition',['source','campaign']],['Locations',['country','region','town']],['Content',['page']],['Technology',['device']]];
+const tabGroups={
+ 'Overview':groups,'Traffic sources':[['Acquisition',['source','campaign']],['Landing activity',['page']],['Audience location',['country','region','town']]],
+ 'Geography':[['Location breakdown',['country','region','town']],['Traffic sources',['source']],['Page activity',['page']]],
+ 'Pages & content':[['Content performance',['page']],['Acquisition',['source','campaign']],['Device mix',['device']]],
+ 'Devices':[['Device breakdown',['device']],['Content',['page']],['Acquisition',['source']]],
+ 'Call clicks':[['Where calls were clicked',['region','town','country']],['Referring sites',['source']],['Pages with call clicks',['page']],['Devices',['device']]],
+ 'WhatsApp':[['Where links were clicked',['region','town','country']],['Referring sites',['source']],['Pages with WhatsApp clicks',['page']],['Devices',['device']]],
+ 'Events':[['Event breakdown',['kind']],...groups],'Conversions':[['Recorded event types',['kind']],...groups],'Reports':[['Recorded event types',['kind']],...groups]
+};
+function label(dim,value){
+ if(dim==='kind')return names[value]||String(value).replaceAll('_',' ');
+ if(dim==='country'&&/^[A-Z]{2}$/.test(value)){try{return new Intl.DisplayNames(['en'],{type:'region'}).of(value)||value;}catch{}}
+ return value||'Unknown';
+}
+function countryFlag(code){return /^[A-Z]{2}$/.test(code)&&code!=='ZZ'?String.fromCodePoint(...Array.from(code,c=>127397+c.charCodeAt(0))):null;}
+function Label({dim,value}){const flag=dim==='country'?countryFlag(value):null;return <span className="ml-label">{flag?<span className="ml-flag">{flag}</span>:<span className="ml-row-icon"><Icon name={glyph[dim]||'Events'} size={15}/></span>}<span title={label(dim,value)}>{label(dim,value)}</span></span>}
+function Breakdown({title,dimensions,report,kind,filters,onPick,loading}){
+ const [dim,setDim]=useState(dimensions[0]),[expanded,setExpanded]=useState(false),[query,Q]=useState(''),[ascending,A]=useState(false);
+ const dialog=useRef(null);const actual=dimensions.includes(dim)?dim:dimensions[0];
+ const rows=report?.breakdowns?.[actual]||[];
+ const sorted=useMemo(()=>[...rows].sort((a,b)=>(ascending?1:-1)*(Number(a.n)-Number(b.n))||String(a.label).localeCompare(String(b.label))),[rows,ascending]);
+ const max=Math.max(1,...rows.map(r=>Number(r.n))),total=Number(report?.selected_total||0);
+ const filtered=sorted.filter(r=>label(actual,r.label).toLowerCase().includes(query.trim().toLowerCase())||String(r.label).toLowerCase().includes(query.trim().toLowerCase()));
+ function choose(value){if(!filterable.has(actual))return;onPick(actual,value);setExpanded(false);}
+ useEffect(()=>{if(expanded&&!dialog.current?.open)dialog.current?.showModal();else if(!expanded&&dialog.current?.open)dialog.current.close()},[expanded]);
+ const metric=names[kind]||kind;
+ return <section className="card ml-breakdown">
+ <div className="ml-panel-head"><div><h3>{title}</h3><span className="ml-subtitle">{metric} by {dims[actual].toLowerCase()}</span></div><button className="ml-sort" onClick={()=>A(!ascending)} title={ascending?'Sort highest first':'Sort lowest first'}>{ascending?'Lowest':'Highest'} <span aria-hidden="true">{ascending?'↑':'↓'}</span></button></div>
+ <div className="ml-tabs" aria-label={title+' breakdown'}>{dimensions.map(k=><button key={k} aria-pressed={actual===k} className={actual===k?'active':''} onClick={()=>{setDim(k);Q('')}}>{dims[k]}</button>)}</div>
+ <div className="ml-column-head"><span>{dims[actual]}</span><span>Count</span><span>Share</span></div>
+ <div className="ml-rows">{!report?<div className="ml-skeleton"><i/><i/><i/><i/></div>:!rows.length?<div className="ml-empty"><Icon name={glyph[actual]||'Reports'} size={26}/><b>No data for this period</b><small>Results will appear when activity is recorded.</small></div>:sorted.slice(0,8).map((r,i)=>{
+ const content=<><span className="ml-row-bar" style={{width:(Number(r.n)/max*100)+'%'}}/><Label dim={actual} value={r.label}/><b>{fmt(r.n)}</b><small>{total>0?(Number(r.n)/total*100).toFixed(1)+'%':'—'}</small></>;
+ const key=String(r.label)+'-'+i;return filterable.has(actual)?<button key={key} type="button" className={'ml-data-row'+(filters[actual]===r.label?' selected':'')} onClick={()=>choose(r.label)} title="Filter by this value">{content}</button>:<div className="ml-data-row" key={key}>{content}</div>;
+ })}</div>
+ <div className="ml-panel-foot"><span>{rows.length?rows.length+' ranked results'+(rows.length===50?' (top 50)':''):loading?'Loading…':'No results'}</span><button type="button" disabled={!rows.length} onClick={()=>{Q('');setExpanded(true)}}>View details <Icon name="right" size={15}/></button></div>
+ <dialog ref={dialog} className="dk-dialog ml-details" onClose={()=>setExpanded(false)} onCancel={()=>setExpanded(false)}><div className="dk-dialog-title"><div><h2>{title}</h2><p className="muted">{dims[actual]} · {metric}</p></div><button className="dk-icon-button" onClick={()=>setExpanded(false)} aria-label="Close details"><Icon name="close"/></button></div><input autoFocus={false} aria-label="Search results" value={query} onChange={e=>Q(e.target.value)} placeholder={'Search '+dims[actual].toLowerCase()+'…'}/><div className="tablewrap ml-detail-table"><table><thead><tr><th>{dims[actual]}</th><th>Count</th><th>Share</th></tr></thead><tbody>{filtered.map((r,i)=><tr key={String(r.label)+'-'+i}><td>{filterable.has(actual)?<button className="ml-table-filter" onClick={()=>choose(r.label)}><Label dim={actual} value={r.label}/></button>:<Label dim={actual} value={r.label}/>}</td><td>{fmt(r.n)}</td><td>{total>0?(Number(r.n)/total*100).toFixed(1)+'%':'—'}</td></tr>)}</tbody></table>{!filtered.length&&<p className="muted">No matching results.</p>}</div><p className="muted">Shows up to the 50 highest-ranked values returned by the report.</p></dialog></section>
+}
+function dayKey(date){return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date).reduce((o,p)=>({...o,[p.type]:p.value}),{});}
+function dayString(date){const p=dayKey(date);return p.year+'-'+p.month+'-'+p.day;}
+function chartData(report,days,hourly){
+ if(!report)return [];
+ if(hourly){const by=new Map((report.hourly||[]).map(x=>[Number(x.hour),Number(x.n)]));return Array.from({length:24},(_,i)=>({label:String(i).padStart(2,'0')+':00',short:String(i).padStart(2,'0')+':00',value:by.get(i)||0}));}
+ const by=new Map((report.series||[]).map(x=>[x.day,Number(x.n)]));const now=Date.now();
+ // Rolling windows may include partial first and last local calendar dates.
+ return Array.from({length:days+1},(_,i)=>{const key=dayString(new Date(now-(days-i)*86400000));return {label:key,short:key.slice(5),value:by.get(key)||0}});
+}
+function Timeline({report,days,kind,loading}){
+ const [hourly,H]=useState(false),[hover,S]=useState(null),[mode,M]=useState('line');const id=useId().replaceAll(':','');
+ const points=useMemo(()=>chartData(report,days,hourly),[report,days,hourly]);
+ const W=880,HEIGHT=260,left=58,right=18,top=20,bottom=35,plotW=W-left-right,plotH=HEIGHT-top-bottom;
+ const max=Math.max(1,...points.map(p=>p.value)),step=Math.max(1,Math.ceil(max/4)),upper=step*4;
+ const x=i=>left+(points.length<=1?plotW/2:i*plotW/(points.length-1));const y=v=>top+plotH-v/upper*plotH;
+ const line=points.map((p,i)=>(i?'L':'M')+x(i)+' '+y(p.value)).join(' ');
+ const area=points.length?line+' L'+x(points.length-1)+' '+(top+plotH)+' L'+x(0)+' '+(top+plotH)+' Z':'';
+ const active=hover===null?null:points[Math.min(hover,points.length-1)];
+ const activeIndex=active?Math.min(hover,points.length-1):null;
+ function pointer(e){if(!points.length)return;const r=e.currentTarget.getBoundingClientRect(),raw=(e.clientX-r.left)/r.width*W;S(Math.max(0,Math.min(points.length-1,Math.round((raw-left)/plotW*(points.length-1)))));}
+ return <div className="ml-chart"><div className="ml-chart-head"><div><h3>{names[kind]||kind} over time</h3><p className="muted">{hourly?'Hour of day, combined across the selected period':'Daily totals · Africa/Nairobi'}{loading?' · Updating…':''}</p></div><div className="ml-chart-controls"><div className="ml-tabs"><button className={!hourly?'active':''} aria-pressed={!hourly} onClick={()=>{H(false);S(null)}}>Daily</button><button className={hourly?'active':''} aria-pressed={hourly} onClick={()=>{H(true);S(null)}}>Hourly</button></div><div className="ml-tabs"><button className={mode==='line'?'active':''} aria-pressed={mode==='line'} onClick={()=>M('line')}>Line</button><button className={mode==='bar'?'active':''} aria-pressed={mode==='bar'} onClick={()=>M('bar')}>Bars</button></div></div></div>
+ {!report?<div className="ml-chart-skeleton" aria-label="Loading chart"/>:<div className="ml-chart-stage"><svg viewBox={'0 0 '+W+' '+HEIGHT} preserveAspectRatio="xMidYMid meet" role="img" aria-label={(names[kind]||kind)+' trend'} tabIndex={0} onPointerMove={pointer} onPointerLeave={()=>S(null)} onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();S(v=>Math.max(0,Math.min(points.length-1,(v??0)+(e.key==='ArrowRight'?1:-1))))}}}>
+ <defs><linearGradient id={'ml-'+id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#696cff" stopOpacity=".25"/><stop offset="100%" stopColor="#696cff" stopOpacity=".015"/></linearGradient></defs>
+ {[0,1,2,3,4].map(i=><g key={i}><line x1={left} x2={W-right} y1={y(i*step)} y2={y(i*step)} stroke="#e8eaf0" strokeDasharray={i?'4 4':undefined}/><text x={left-12} y={y(i*step)+4} textAnchor="end" fill="#8993a0" fontSize="11">{fmt(i*step)}</text></g>)}
+ {mode==='line'?<><path d={area} fill={'url(#ml-'+id+')'}/><path d={line} fill="none" stroke="#696cff" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/></>:points.map((p,i)=><rect key={p.label} x={x(i)-Math.min(13,plotW/Math.max(2,points.length)*.32)} y={y(p.value)} width={Math.min(26,plotW/Math.max(2,points.length)*.64)} height={Math.max(0,top+plotH-y(p.value))} rx="3" fill="#696cff" opacity=".8"/>)}
+ {points.map((p,i)=>(i===0||i===points.length-1||i%Math.ceil(points.length/7)===0)&&<text key={p.label} x={x(i)} y={HEIGHT-12} textAnchor={i===0?'start':i===points.length-1?'end':'middle'} fill="#8993a0" fontSize="11">{p.short}</text>)}
+ {active&&<g><line x1={x(activeIndex)} x2={x(activeIndex)} y1={top} y2={top+plotH} stroke="#9a9cfb" strokeDasharray="4 4"/><circle cx={x(activeIndex)} cy={y(active.value)} r="5" fill="#696cff" stroke="white" strokeWidth="2"/></g>}
+ </svg>{active&&<div className="ml-chart-tip" role="status"><b>{active.label}</b><span>{names[kind]||kind}: <strong>{fmt(active.value)}</strong></span></div>}{!points.some(p=>p.value>0)&&<div className="ml-zero-chart">No recorded activity for this period</div>}</div>}</div>
+}
+const kpis=[['Pageviews','pageviews','pageview','purple'],['Call clicks','phone','phone_click','green'],['WhatsApp clicks','whatsapp','whatsapp_click','teal'],['Non-pageview events','events',null,'orange'],['Pageviews · last 5 min','recent',null,'blue']];
+export default function AnalyticsView({site,tab,report,days,kind,filters,setFilters,loading,setTab,onMetric,onRefresh}){
+ const totals=report?.totals||{},prev=Number(report?.previous||0),current=Number(report?.selected_total||0);
+ const pct=report&&prev>0?(current-prev)/prev*100:null;
+ const group=tabGroups[tab]||groups;
+ function pick(key,value){setFilters(f=>({...f,[key]:value,...(key==='country'?{region:undefined,town:undefined}:key==='region'?{town:undefined}:{})}));}
+ function remove(key){setFilters(f=>Object.fromEntries(Object.entries(f).filter(([k])=>k!==key&&!(key==='country'&&['region','town'].includes(k))&&!(key==='region'&&k==='town'))));}
+ return <div className="ml-analytics">
+ {!site.verified_at&&<div className="ml-setup-banner"><span className="ml-setup-icon"><Icon name="Settings & install" size={24}/></span><div><b>Finish connecting {site.name}</b><p>Install the unique tracking script to start receiving analytics.</p></div><button className="primary" onClick={()=>setTab('Settings & install')}>Install tracker <Icon name="right" size={16}/></button></div>}
+ {(tab==='Call clicks'||tab==='WhatsApp'||tab==='Conversions')&&<p className="ml-info"><Icon name={tab} size={18}/>{tab==='Call clicks'?'Counts genuine telephone-link clicks, not calls or call duration. Locations are estimates.':tab==='WhatsApp'?'Counts WhatsApp link clicks, not confirmed conversations.':'Recorded interaction counts, not a sequential visitor funnel or confirmed sales.'}</p>}
+ <div className="ml-report-bar"><div className="ml-period-summary"><span className="ml-dot"/>{report?'Selected period: '+fmt(current)+' '+(names[kind]||kind).toLowerCase():'Loading report'}{pct!==null&&<span className={'ml-change '+(pct>=0?'up':'down')}>{pct>=0?'↑':'↓'} {Math.abs(pct).toFixed(1)}% vs previous period</span>}</div><button onClick={onRefresh} disabled={loading} className="ml-refresh" title="Refresh report"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>{loading?'Refreshing':'Refresh'}</button></div>
+ <div className="ml-filter-row">{Object.entries(filters).filter(([,v])=>v).map(([k,v])=><button key={k} className="ml-filter" onClick={()=>remove(k)} title={'Remove '+k+' filter'}><span>{dims[k]||k}:</span><b>{label(k,v)}</b><Icon name="close" size={14}/></button>)}{Object.values(filters).some(Boolean)&&<button className="ml-clear" onClick={()=>setFilters({})}>Clear all</button>}</div>
+ <section className="card ml-overview"><div className="ml-kpis">{kpis.map(([title,key,metric,tone])=>{const selected=metric===kind;const body=<><div className="ml-kpi-label"><span className={'ml-metric-dot '+tone}/>{title}</div><strong>{report?fmt(totals[key]):'—'}</strong><small>{selected&&pct!==null?<span className={'ml-change '+(pct>=0?'up':'down')}>{pct>=0?'↑':'↓'} {Math.abs(pct).toFixed(1)}%</span>:key==='recent'?'Recent activity':'Selected period'}</small></>;return metric?<button key={key} onClick={()=>onMetric(metric)} className={'ml-kpi'+(selected?' selected':'')} aria-pressed={selected} title={'View '+title}>{body}</button>:<div key={key} className="ml-kpi">{body}</div>})}</div><Timeline report={report} days={days} kind={kind} loading={loading}/></section>
+ <div className="ml-breakdowns">{group.map(([title,dimensions])=><Breakdown key={tab+title} title={title} dimensions={dimensions} report={report} kind={kind} filters={filters} loading={loading} onPick={pick}/>)}</div>
+ {(tab==='Geography'||tab==='Call clicks'||tab==='WhatsApp')&&<CountyMap rows={report?.kenya||[]} onSelect={region=>setFilters(f=>({...f,country:'KE',region,town:undefined}))}/>}
+ {tab==='Conversions'&&<section className="card panel ml-conversion"><h3>Contact interaction rate</h3><strong>{report&&Number(totals.pageviews)>0?((Number(totals.phone||0)+Number(totals.whatsapp||0))/Number(totals.pageviews)*100).toFixed(1)+'%':'—'}</strong><p className="muted">Telephone and WhatsApp clicks per 100 pageviews. This is not a count of unique users or confirmed enquiries.</p></section>}
+ <div className="ml-export"><ReportTools site={site} report={report} days={days} kind={kind} filters={filters} clear={()=>setFilters({})}/></div>
+ <p className="foot">Africa/Nairobi · Aggregate counts · Estimated geography · Consent-based audience statistics are available separately.</p>
+ </div>
+}
