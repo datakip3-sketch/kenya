@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "hcode-20261128-r4",
+  "release": "hcode-20261128-r5",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }
