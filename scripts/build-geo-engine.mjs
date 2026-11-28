@@ -5,6 +5,7 @@ import {createGunzip} from 'node:zlib';
 import {Readable,Transform} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import {Reader} from 'maxmind';
+import {databaseDate} from '../lib/geo-date.mjs';
 const root=resolve('data/geo'),stage=root+'.building',backup=root+'.previous';
 const pinned='91f10c9d0e7e521d4adb36f24f3142c6ded64e5c';
 const revision=process.env.DATAKIP_GEO_REVISION||'master';
@@ -32,7 +33,7 @@ async function main(){
    const sha256=hash.digest('hex');if(process.env.DATAKIP_GEO_SHA256&&sha256!==process.env.DATAKIP_GEO_SHA256.toLowerCase())throw Error('Source checksum mismatch');
    await pipeline(createReadStream(gzip),createGunzip(),guard(maxExpanded),createWriteStream(file));
    const info=validate(file);
-   const built=info.buildEpoch?new Date(info.buildEpoch*1000).toISOString():null;
+   const built=databaseDate(info.buildEpoch);
    writeFileSync(join(stage,'manifest.json'),JSON.stringify({version:2,format:'mmdb',source:'DB-IP City Lite',license:'CC BY 4.0',scope:'global',month:built?.slice(0,7)||'Unknown',checkedMonth:month,revisionRequested:revision,revision:ref,sourceUrl:url,sha256,bytes:info.bytes,nodeCount:info.nodeCount,builtAt:built,installedAt:new Date().toISOString()}));
    rmSync(gzip,{force:true});
    rmSync(backup,{recursive:true,force:true});if(existsSync(root))renameSync(root,backup);

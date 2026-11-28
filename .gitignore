@@ -10,3 +10,7 @@ public/js/web-vitals.iife.js
 /data/geo/
 /data/geo.building/
 /data/geo.previous/
+
+/data/geo-secondary/
+/data/geo-secondary.building/
+/data/geo-secondary.previous/
