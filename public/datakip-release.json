@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "capture-live-20261128-r25",
+  "release": "dbip-mmdb-20261128-r26",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }
