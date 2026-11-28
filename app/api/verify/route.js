@@ -1,4 +1,34 @@
 import {resolveTxt} from 'node:dns/promises';
 import {authenticated,serverClient} from '../../../lib/supabase';
+import {boundedText,validSite} from '../../../lib/integrations';
+import {checkInstallation} from '../../../lib/check-installation.mjs';
 export const runtime='nodejs';
-export async function POST(req){const user=await authenticated(req);if(!user)return Response.json({error:'Sign in required'},{status:401});const {id}=await req.json().catch(()=>({}));if(typeof id!=='string'||!/^[a-f0-9-]{36}$/i.test(id))return Response.json({error:'Invalid site'},{status:400});const db=serverClient();const {data:s}=await db.from('datakip_sites').select('id,domain,verification_token').eq('id',id).eq('owner_id',user.id).maybeSingle();if(!s)return Response.json({error:'Site not found'},{status:404});try{const rows=await resolveTxt('_datakip.'+s.domain);if(!rows.some(r=>r.join('')==='datakip-verification='+s.verification_token))throw Error();}catch{return Response.json({error:'TXT record not found. Check DNS and try again.'},{status:400});}const {error}=await db.from('datakip_sites').update({verified_at:new Date().toISOString()}).eq('id',id).eq('owner_id',user.id);return error?Response.json({error:'Could not verify site'},{status:500}):Response.json({ok:true});}
+export const dynamic='force-dynamic';
+const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+export async function POST(req){
+ try{
+  const user=await authenticated(req);if(!user||!user.email_confirmed_at)return json({error:'Verified sign-in required.'},401);
+  let input;try{input=JSON.parse(await boundedText(req,1024));}catch{return json({error:'Invalid request.'},400);}
+  const {id,method='script'}=input||{};if(!validSite(id)||!['script','dns'].includes(method))return json({error:'Invalid site or verification method.'},400);
+  const db=serverClient();const {data:s,error:readError}=await db.from('datakip_sites').select('id,domain,verification_token,verified_at,verification_method').eq('id',id).eq('owner_id',user.id).maybeSingle();
+  if(readError)return json({error:'Could not load website.'},503);
+  if(!s)return json({error:'Site not found.'},404);
+  if(s.verified_at)return json({ok:true,verified_at:s.verified_at,method:s.verification_method||'dns'});
+  const now=new Date(),cutoff=new Date(now.getTime()-30000).toISOString();
+  // Atomically claim a cooldown, including across multiple server instances.
+  const {data:claimed,error:claimError}=await db.from('datakip_sites').update({last_install_check_at:now.toISOString()}).eq('id',id).eq('owner_id',user.id).is('verified_at',null).or('last_install_check_at.is.null,last_install_check_at.lt.'+cutoff).select('id').maybeSingle();
+  if(claimError)return json({error:'Could not start verification.'},503);
+  if(!claimed)return json({error:'A check was just requested. Try again in 30 seconds.'},429);
+  let found=false;
+  if(method==='dns'){
+   try{const rows=await resolveTxt('_datakip.'+s.domain);found=rows.some(row=>row.join('')==='datakip-verification='+s.verification_token);}catch{}
+  }else{
+   const result=await checkInstallation(s.domain,s.id);found=result.found;
+  }
+  if(!found)return json({ok:false,pending:true,message:method==='dns'?'DNS TXT record not found.':'Tracking code not found yet. Install the exact code on your public HTTPS homepage, then check again.'},200);
+  const verifiedAt=new Date().toISOString();
+  const {error}=await db.from('datakip_sites').update({verified_at:verifiedAt,verification_method:method}).eq('id',id).eq('owner_id',user.id).is('verified_at',null);
+  if(error)return json({error:'Could not save verification.'},503);
+  return json({ok:true,verified_at:verifiedAt,method});
+ }catch{return json({error:'Verification service is unavailable. Please try again.'},503);}
+}
