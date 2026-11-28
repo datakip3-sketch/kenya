@@ -27,8 +27,9 @@ export async function POST(req){
   }
   if(!found)return json({ok:false,pending:true,message:method==='dns'?'DNS TXT record not found.':installationMessage(result),diagnostics:result?.diagnostics||[]},200);
   const verifiedAt=new Date().toISOString();
-  const {error}=await db.from('datakip_sites').update({verified_at:verifiedAt,verification_method:method}).eq('id',id).eq('owner_id',user.id).is('verified_at',null);
+  const {data:updated,error}=await db.from('datakip_sites').update({verified_at:verifiedAt,verification_method:method}).eq('id',id).eq('owner_id',user.id).is('verified_at',null).select('verified_at,verification_method').maybeSingle();
   if(error)return json({error:'Could not save verification.'},503);
-  return json({ok:true,verified_at:verifiedAt,method,message:result?installationMessage(result):'Domain verified using DNS.',diagnostics:result?.diagnostics||[]});
+  if(!updated){const {data:current,error:refreshError}=await db.from('datakip_sites').select('verified_at,verification_method').eq('id',id).eq('owner_id',user.id).maybeSingle();if(refreshError||!current?.verified_at)return json({error:'Could not confirm website.'},503);return json({ok:true,verified_at:current.verified_at,method:current.verification_method||'dns'});}
+  return json({ok:true,verified_at:updated.verified_at,method:updated.verification_method,message:result?installationMessage(result):'Domain verified using DNS.',diagnostics:result?.diagnostics||[]});
  }catch{return json({error:'Verification service is unavailable. Please try again.'},503);}
 }
