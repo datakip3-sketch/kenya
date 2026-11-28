@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/copy-vitals.mjs && next build",
-    "start": "next start",
+    "build": "node scripts/copy-vitals.mjs && next build && node scripts/package-hcode.mjs",
+    "start": "node .output/server/index.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
