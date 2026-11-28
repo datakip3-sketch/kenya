@@ -11,3 +11,5 @@
 @media(max-width:390px){.dk-site-select select{width:79px}.dk-search input::placeholder{color:transparent}.dk-search input{min-width:30px}.moduleform{grid-template-columns:1fr}.dk-profile-menu{right:-2px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 @media print{.dk-sidebar,.dk-navbar,.dk-overlay,.dk-dialog,.reporttools button,.toolbar select,.notice button,.dk-footer{display:none!important}.dk-layout,.dk-main{display:block}.dk-content{padding:0}.card{break-inside:avoid;box-shadow:none}body{background:#fff}}
+
+.dk-form-notice{padding:10px 12px;color:#815014;border:1px solid #f9dfb8;background:#fff3e3;border-radius:7px;overflow-wrap:anywhere}.dk-sidebar button:focus-visible{outline-offset:-2px}
