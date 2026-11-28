@@ -1,3 +1,4 @@
+@tailwind base;
 @tailwind components;
 @font-face{font-family:Urbanist;src:url('/fonts/urbanist-variable.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
 /* DataKip dashboard, adapted from Sneat's light vertical-menu design. */
@@ -157,4 +158,6 @@ table tbody tr:hover{background:#f7fbfa}
 @media(prefers-reduced-motion:reduce){.dk-loading-wheel{animation:none}}
 @media print{.dk-sites-hero{background:#fff!important;color:#17252a!important;box-shadow:none}.dk-sites-hero h2,.dk-sites-hero p,.dk-hero-counts strong,.dk-hero-counts small,.dk-hero-kicker{color:#17252a!important}.dk-sites-hero::before,.dk-sites-hero::after{display:none}}
 
+/* Compact interactive controls keep their original dimensions. */
+.dk-collapse{min-height:0;width:26px;height:26px}.dk-brand-button{min-height:0}.dk-overlay{min-height:0}.dk-profile-button{min-height:0}.ml-data-row:is(button){min-height:39px}.dk-auth-main .brand{justify-content:flex-start}.dk-auth-story h1{font-size:clamp(42px,4.5vw,72px);line-height:1.08}.dk-auth-shell .dk-auth-card a{font-weight:700}.dk-auth-shell .dk-auth-card label{display:block}.dk-auth-shell .dk-auth-card form input{min-height:45px}
 @tailwind utilities;
