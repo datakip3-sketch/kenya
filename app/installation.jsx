@@ -75,7 +75,7 @@ export default function Installation({site,db,script,onVerified}){
    ]);if(any.error||pv.error)throw Error('Activity unavailable');if(active)A({last:any.data?.minute||null,pageview:pv.data?.minute||null,loaded:true,error:false});}
    catch{if(active)A(prev=>({...prev,error:true,loaded:true}));}finally{loading=false}
   }
-  const stop=watchCounts(db,site.id,load,()=>{},{fallbackMs:3000});
+  const stop=watchCounts(db,site.id,load,()=>{},{fallbackMs:1000});
   return()=>{active=false;stop();};
  },[db,site.id,site.verified_at]);
  const verified=!!site.verified_at,detected=verified&&site.verification_method==='script',hasPageview=!!activity.pageview;
