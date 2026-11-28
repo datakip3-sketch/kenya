@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "verify-20261128-r15",
+  "release": "onboarding-20261128-r16",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }

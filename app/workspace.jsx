@@ -1,12 +1,13 @@
 'use client';
 import {useEffect,useState,useRef} from 'react';
 import {Icon} from './panel-shell';
+import {MetricGrid} from './metric-card';
 const fmt=v=>Number(v||0).toLocaleString('en-KE');
 const date=v=>v?new Date(v).toLocaleDateString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium'}):'—';
 function Card({title,desc,icon,children}){return <section className="card panel ml-feature-card tw-shadow-surface"><div className="ml-feature-heading tw-items-start"><span className="ml-feature-icon"><Icon name={icon||'Overview'} size={21}/></span><div><h2>{title}</h2>{desc&&<p className="muted">{desc}</p>}</div></div>{children}</section>}
 function Pill({children,tone='neutral'}){return <span className={'ml-status-pill '+tone}>{children}</span>}
 function Empty({children}){return <div className="ml-feature-empty">{children}</div>}
-function Stats({items}){return <div className="ml-feature-stats tw-items-stretch">{items.map(([label,value,note])=><div key={label}><small>{label}</small><strong>{value}</strong>{note&&<p>{note}</p>}</div>)}</div>}
+function Stats({items}){return <MetricGrid items={items.map(([label,value,note])=>({label,value,note,icon:label.includes('Session')?'Audience & sessions':'Reports'}))}/>}
 export function WorkspaceFeatures({tab,site,session,days}){
  const [data,D]=useState(null),[message,M]=useState(''),[busy,B]=useState(false),[member,U]=useState(''),[role,R]=useState('viewer'),[enabled,E]=useState(false),[threshold,T]=useState(0),[reload,X]=useState(0),[copied,C]=useState(false),[failed,F]=useState(false);
  const billing=tab==='Billing',audience=['Audience & sessions','Core Web Vitals'].includes(tab),endpoint=billing?'/api/billing':'/api/workspace/'+site.id+(audience?'?view=audience&days='+days:'');

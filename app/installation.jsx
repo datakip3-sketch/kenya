@@ -1,61 +1,83 @@
 'use client';
 import {useState,useEffect,useRef} from 'react';
 import {Icon} from './panel-shell';
+import {MetricGrid} from './metric-card';
+const platforms=[['wordpress','WordPress'],['manual','HTML / Other'],['nextjs','Next.js'],['gtm','Google Tag Manager']];
+const localDate=v=>v?new Date(v).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}):'—';
+function Step({n,title,children}){return <section className="dk-onboard-step"><span className="dk-onboard-number">{n}</span><div><h3>{title}</h3>{children}</div></section>}
 export default function Installation({site,db,script,onVerified}){
- const [diagnostics,SetDiagnostics]=useState([]);const [busy,setBusy]=useState(false),[status,setStatus]=useState(''),[last,setLast]=useState(null),[copied,setCopied]=useState(false);
- const [setup,SetSetup]=useState(null),[pairBusy,PairBusy]=useState(false),[pairMessage,PairMessage]=useState(''),[pairCopied,PairCopied]=useState(false),[platform,Platform]=useState('wordpress');
- const running=useRef(false),alive=useRef(true),latest=useRef(onVerified);latest.current=onVerified;
+ const [diagnostics,SetDiagnostics]=useState([]),[busy,B]=useState(false),[status,S]=useState(''),[activity,A]=useState({last:null,pageview:null,loaded:false,error:false}),[copied,C]=useState(''),[platform,P]=useState('wordpress'),[manual,M]=useState(false);
+ const running=useRef(false),alive=useRef(true),latest=useRef(onVerified),lastCheck=useRef(0);latest.current=onVerified;
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
+ const code=manual?script.replace('<script defer','<script defer data-consent="manual"'):script;
+ const nextCode='import Script from "next/script";\n\n<Script strategy="afterInteractive"\n  data-domain="'+site.domain+'"\n  data-website-id="'+site.id+'"\n  '+(manual?'data-consent="manual"\n  ':'')+'src="https://datakip.co.ke/js/script.js" />';
+ const selectedCode=platform==='nextjs'?nextCode:code;
+ async function copy(value,label){try{await navigator.clipboard.writeText(value);C(label);}catch{S('Select the text and copy it manually.');}}
  async function check(method='script',automatic=false){
   if(running.current||site.verified_at)return;
-  running.current=true;setBusy(true);if(!automatic){setStatus('Checking installation…');SetDiagnostics([]);}
+  if(automatic&&Date.now()-lastCheck.current<30000)return;
+  running.current=true;lastCheck.current=Date.now();B(true);if(!automatic){S('Checking connection…');SetDiagnostics([]);}
   try{
    const {data}=await db.auth.getSession();if(!data?.session)throw Error('Sign in again before checking installation.');
    const r=await fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({id:site.id,method})});
    const d=await r.json().catch(()=>({}));if(!alive.current)return;
-   if(!r.ok){if(!automatic||r.status!==429)setStatus(d.error||'Unable to check installation.');return;}
-   SetDiagnostics(Array.isArray(d.diagnostics)?d.diagnostics:[]);if(d.ok){setStatus(d.message||'Installation verified. Traffic collection is now enabled.');latest.current(d);}
-   else setStatus(d.message||'Waiting for installation.');
-  }catch(e){if(alive.current)setStatus(e.message||'Unable to check installation.');}
-  finally{running.current=false;if(alive.current)setBusy(false);}
+   if(!r.ok){if(!automatic||r.status!==429)S(d.error||'Unable to check installation.');return;}
+   SetDiagnostics(Array.isArray(d.diagnostics)?d.diagnostics:[]);if(d.ok){S(d.message||'Website verified. Refresh the public website to send a pageview.');latest.current(d);}
+   else S(d.message||'Waiting for installation.');
+  }catch(e){if(alive.current)S(e.message||'Unable to check installation.');}
+  finally{running.current=false;if(alive.current)B(false);}
  }
  useEffect(()=>{
   if(site.verified_at)return;
-  const timer=setInterval(()=>{if(document.visibilityState==='visible')check('script',true)},60000);
-  // Avoid repeated checks on mount; a recently requested check has its own cooldown.
-  const initial=setTimeout(()=>check('script',true),1500);
-  return()=>{clearInterval(timer);clearTimeout(initial)};
+  const run=()=>{if(document.visibilityState==='visible')check('script',true)};
+  const timer=setInterval(run,30000),initial=setTimeout(run,1200);
+  document.addEventListener('visibilitychange',run);
+  return()=>{clearInterval(timer);clearTimeout(initial);document.removeEventListener('visibilitychange',run)};
  },[site.id,site.verified_at]);
  useEffect(()=>{
-  if(!site.verified_at)return;
-  let active=true;async function load(){
-   const {data,error}=await db.from('datakip_counts').select('minute').eq('site_id',site.id).order('minute',{ascending:false}).limit(1).maybeSingle();
-   if(active&&!error)setLast(data?.minute||null);
+  if(!site.verified_at)return;let active=true,loading=false;
+  async function load(){
+   if(loading||document.visibilityState!=='visible')return;loading=true;
+   try{const [any,pv]=await Promise.all([
+    db.from('datakip_counts').select('minute').eq('site_id',site.id).order('minute',{ascending:false}).limit(1).maybeSingle(),
+    db.from('datakip_counts').select('minute').eq('site_id',site.id).eq('kind','pageview').order('minute',{ascending:false}).limit(1).maybeSingle()
+   ]);if(any.error||pv.error)throw Error('Activity unavailable');if(active)A({last:any.data?.minute||null,pageview:pv.data?.minute||null,loaded:true,error:false});}
+   catch{if(active)A(prev=>({...prev,error:true,loaded:true}));}finally{loading=false}
   }
-  load();const t=setInterval(load,30000);return()=>{active=false;clearInterval(t)};
+  load();const t=setInterval(load,10000);document.addEventListener('visibilitychange',load);
+  return()=>{active=false;clearInterval(t);document.removeEventListener('visibilitychange',load)};
  },[db,site.id,site.verified_at]);
- async function copy(){try{await navigator.clipboard.writeText(script);setCopied(true);}catch{setStatus('Select the tracking code and copy it manually.');}}
- async function generateSetup(){
-  if(pairBusy)return;PairBusy(true);PairMessage('');PairCopied(false);
-  try{const {data}=await db.auth.getSession();if(!data?.session)throw Error('Sign in again before generating a setup code.');
-   const r=await fetch('/api/wordpress',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({action:'issue',id:site.id})});
-   const d=await r.json().catch(()=>({}));if(!r.ok||!d.code)throw Error(d.error||'Could not generate a setup code.');
-   SetSetup(d);
-  }catch(e){PairMessage(e.message||'Could not generate a setup code.');}
-  finally{PairBusy(false);}
- }
- async function copySetup(){if(!setup?.code)return;try{await navigator.clipboard.writeText(setup.code);PairCopied(true);}catch{PairMessage('Select the setup code and copy it manually.');}}
- return <section className="card panel dk-install tw-shadow-surface"><div className="dk-install-head tw-flex-wrap"><div><h2>Website installation</h2><p className="muted">{site.domain}</p></div><span className={'dk-install-badge '+(site.verified_at?'verified':'pending')}><Icon name={site.verified_at?'check':'clock'} size={16}/>{site.verified_at?'Verified':'Awaiting installation'}</span></div>
- <div className="dk-platform-tabs" role="group" aria-label="Installation method"><button type="button" aria-pressed={platform==='wordpress'} onClick={()=>Platform('wordpress')} className={platform==='wordpress'?'active':''}><Icon name="Settings & install"/> WordPress</button><button type="button" aria-pressed={platform==='manual'} onClick={()=>Platform('manual')} className={platform==='manual'?'active':''}><Icon name="Settings & install"/> Manual HTML</button></div>
+ const verified=!!site.verified_at,detected=verified&&site.verification_method==='script',hasPageview=!!activity.pageview;
+ const cards=[
+ {label:'Domain verification',value:verified?'Verified':'Pending',note:verified?(detected?'Confirmed by tracking script':'Confirmed by DNS'):'Automatic check in progress',icon:'Platform admin',tone:verified?'green':'teal'},
+ {label:'Tracking script',value:detected?'Detected':hasPageview?'Sending data':'Waiting',note:detected?'Found on the public homepage':hasPageview?'A pageview was recorded':'Install and publish your tracker',icon:'Settings & install'},
+ {label:'First pageview',value:hasPageview?'Received':activity.error?'Unavailable':'Waiting',note:hasPageview?'Latest pageview: '+localDate(activity.pageview):verified?'Visit the public website':'Available after verification',icon:'Pages & content',tone:hasPageview?'green':'teal'}
+ ];
+ return <div className="dk-onboard tw-grid tw-gap-5">
+ <section className="card dk-onboard-hero"><div className="dk-onboard-hero-copy"><span className="dk-page-eyebrow">WEBSITE CONNECTION</span><h2>Connect {site.name}</h2><p>{site.domain} · Install once. Measure activity after verification and applicable consent.</p></div><span className={'dk-install-badge '+(hasPageview?'verified':'pending')}><Icon name={hasPageview?'check':'clock'} size={16}/>{hasPageview?'Receiving pageviews':verified?'Verified · waiting for traffic':'Awaiting installation'}</span></section>
+ <MetricGrid items={cards}/>
+ <div className="dk-onboard-layout">
+ <section className="card panel dk-onboard-card"><h2>Install your tracker</h2><p className="muted">Choose how your website is built. No DNS changes are required for normal installation.</p>
+ <div className="dk-platform-tabs" role="group" aria-label="Installation method">{platforms.map(([key,label])=><button key={key} type="button" aria-pressed={platform===key} className={platform===key?'active':''} onClick={()=>{P(key);C('')}}>{label}</button>)}</div>
  {platform==='wordpress'?<>
- <div className="dk-install-step"><span>1</span><div><h3>Download DataKip Analytics</h3><p>Install the ZIP file from your WordPress dashboard under Plugins → Add New → Upload Plugin, then activate it.</p><a className="dk-wp-download" href="/wordpress/datakip-analytics.zip" download><Icon name="Settings & install" size={18}/> Download WordPress plugin <span>v1.1.0 · ZIP</span></a></div></div>
- <div className="dk-install-step"><span>2</span><div><h3>Connect your WordPress website</h3><p>Generate a temporary setup code for <b>{site.domain}</b>. Paste it into WordPress → Settings → DataKip Analytics, choose your tracking consent mode, and save. Clear any page cache.</p><button className="primary" disabled={pairBusy} onClick={generateSetup}>{pairBusy?'Generating…':setup?'Generate new setup code':'Generate setup code'}</button>{setup&&<div className="dk-wp-pair"><label htmlFor="dk-wp-setup">Your private setup code</label><input id="dk-wp-setup" readOnly value={setup.code} type="text" onFocus={e=>e.target.select()}/><button onClick={copySetup}><Icon name="copy" size={16}/>{pairCopied?'Copied!':'Copy setup code'}</button><p className="muted">Expires {new Date(setup.expires_at).toLocaleString('en-KE',{timeZone:'Africa/Nairobi'})} (Kenya time). Only share with a trusted administrator of this website.</p></div>}{pairMessage&&<p className="dk-install-feedback" role="status">{pairMessage}</p>}</div></div>
+ <Step n="1" title="Install the WordPress plugin"><p>Upload and activate the ZIP via Plugins → Add New → Upload Plugin.</p><a className="dk-wp-download" href="/wordpress/datakip-analytics.zip" download><Icon name="Settings & install" size={18}/> Download DataKip Analytics <span>v1.2.0 · ZIP</span></a></Step>
+ <Step n="2" title="Copy your website ID"><p>In WordPress, go to Settings → DataKip Analytics. Paste this ID, choose the appropriate consent mode, and save.</p><div className="dk-onboard-copy"><code>{site.id}</code><button type="button" onClick={()=>copy(site.id,'id')}><Icon name="copy" size={16}/>{copied==='id'?'Copied':'Copy ID'}</button></div><p className="muted">No temporary setup code is needed. If you previously installed the manual snippet, remove it to avoid duplicate trackers.</p></Step>
  </>:<>
- <div className="dk-install-step"><span>1</span><div><h3>Copy your tracking code</h3><p>Add this exact code before the closing head tag on your website. Install it on all pages you want to measure.</p><pre>{script}</pre><button className="primary" onClick={copy}><Icon name="copy" size={16}/>{copied?'Copied!':'Copy tracking code'}</button></div></div>
- <div className="dk-install-step"><span>2</span><div><h3>Install and publish</h3><p>Publish the code on your website's public HTTPS homepage and all other pages. Clear your website cache if needed. No DNS changes are required for normal installation.</p></div></div>
+ <Step n="1" title="Copy your tracking code"><p>{platform==='nextjs'?'Import Script and add the component to the root layout. Dynamically injected scripts may require optional DNS confirmation.':platform==='gtm'?'Create a Custom HTML tag in Google Tag Manager. Use the appropriate consent-aware trigger and publish the container. Dynamic tags may require optional DNS confirmation.':'Paste the script into the public website header before the closing head tag.'}</p><label className="dk-consent-option"><input type="checkbox" checked={manual} onChange={e=>M(e.target.checked)}/> Wait for explicit consent from my consent manager</label><pre>{selectedCode}</pre><button type="button" className="primary" onClick={()=>copy(selectedCode,'script')}><Icon name="copy" size={16}/>{copied==='script'?'Copied!':'Copy tracking code'}</button></Step>
+ <Step n="2" title="Publish your website"><p>Publish the changes on your public HTTPS homepage and the other pages you want to measure. Clear the website and CDN caches if needed.</p></Step>
  </>}
- <div className="dk-install-step"><span>3</span><div><h3>Check installation</h3><p>{site.verified_at?'This domain has been verified '+(site.verification_method==='script'?'by its tracking code.':'using DNS.'):'DataKip automatically checks the homepage while this screen is open. In WordPress, click Confirm website after saving settings. You can also check manually here.'}</p>{!site.verified_at&&<button className="primary" disabled={busy} onClick={()=>check()}><Icon name="check" size={16}/>{busy?'Checking…':'Check installation'}</button>}{status&&<p className="dk-install-feedback" role="status">{status}</p>}{diagnostics.length>0&&<details className="dk-install-fallback" open={!site.verified_at}><summary>Installation check details</summary><ul>{diagnostics.map(x=><li key={x.host}><b>{x.host}</b>: {String(x.code).replaceAll('_',' ')}{x.status?' (HTTP '+x.status+')':''}</li>)}</ul></details>}<p className="muted">If you installed manually, open your public homepage in a private browser window, view its page source and search for your website ID. If you use a cache or script delay plugin, purge the cache and ensure the script can execute after any required consent.</p></div></div>
- <div className="dk-install-step"><span>4</span><div><h3>Tracking activity</h3><p>{site.verified_at?(last?'Last recorded event (Kenya time): '+new Date(last).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}):'Waiting for your first recorded event. Visit a tracked page after verification and allow applicable consent.'):'Tracking begins after verification.'}</p><p className="muted">Event timestamps are rounded to the minute. Call and WhatsApp clicks are not confirmed calls or messages.</p></div></div>
- {!site.verified_at&&<details className="dk-install-fallback"><summary>Alternative verification using DNS (optional)</summary><p>Use this if your script is inserted dynamically, your homepage blocks verification, or you cannot publish the script on the homepage.</p><p>TXT record: <code>_datakip.{site.domain}</code></p><pre>datakip-verification={site.verification_token}</pre><button disabled={busy} onClick={()=>check('dns')}>Verify DNS record</button></details>}
- <details className="dk-install-fallback"><summary>Privacy and tracking settings</summary><p>Default tracking is cookieless and respects DNT and GPC. Add the script after applicable consent checks. For opt-in visitor and session measurement, add data-consent="manual" and data-audience="consent" to the script tag. Call window.datakip('consent',true) only after permission is granted, and false when withdrawn. Clickable telephone links use tel: links. No phone numbers or form values are recorded. Location reporting requires trusted proxy metadata.</p></details></section>
+ <Step n="3" title="Visit your website"><p>Open the public site in a new private window, allow analytics consent where required and return here. If verification just completed, reload the public page once.</p><a href={'https://'+site.domain+'/'} target="_blank" rel="noopener noreferrer" className="dk-visit-link">Open {site.domain} <Icon name="external" size={15}/></a></Step>
+ </section>
+ <aside className="card panel dk-onboard-card dk-onboard-status"><div className="dk-onboard-status-title"><span className="dk-metric-icon teal"><Icon name="Monitoring" size={22}/></span><div><h2>Connection status</h2><p className="muted">Updates while this page is visible.</p></div></div>
+ <div className="dk-status-row"><Icon name="check" size={19}/><div><b>Website registered</b><small>Unique ID assigned</small></div></div>
+ <div className={'dk-status-row '+(verified?'complete':'waiting')}><Icon name={verified?'check':'clock'} size={19}/><div><b>Domain verified</b><small>{verified?'Ownership check complete':'Waiting for installation check'}</small></div></div>
+ <div className={'dk-status-row '+(hasPageview?'complete':'waiting')}><Icon name={hasPageview?'check':'clock'} size={19}/><div><b>Pageview received</b><small>{activity.error?'Could not load activity; retrying':hasPageview?'Analytics has received traffic':'Waiting for a permitted pageview'}</small></div></div>
+ {!verified&&<button className="primary dk-wide" disabled={busy} onClick={()=>check()}><Icon name="refresh" size={17}/>{busy?'Checking…':'Check installation'}</button>}
+ {verified&&<p className="dk-onboard-last"><b>Latest recorded event</b><span>{activity.error?'Unavailable':activity.loaded?localDate(activity.last):'Loading…'}</span></p>}
+ {status&&<p className="dk-install-feedback" role="status">{status}</p>}
+ {diagnostics.length>0&&<details className="dk-install-fallback"><summary>Installation diagnostics</summary>{diagnostics.map(x=><p key={x.host}><b>{x.host}</b>: {String(x.code).replaceAll('_',' ')}{x.status?' (HTTP '+x.status+')':''}</p>)}</details>}
+ <details className="dk-install-fallback"><summary>Tracking not showing?</summary><p>Open the public website, press F12 and use Network to search for datakip. Script.js should load. HTTP 204 from /api/event means the request was accepted; HTTP 403 may mean unverified domain or an invalid origin. Temporarily add data-debug="true" to the HTML script for console diagnostics. Remove it after testing.</p><p>For Content Security Policy, permit https://datakip.co.ke in script-src and connect-src, while keeping other restrictions. Browser blockers and consent settings may prevent tracking.</p></details>
+ {!verified&&<details className="dk-install-fallback"><summary>Optional DNS verification</summary><p>Use this if the script is injected dynamically or the public homepage is inaccessible to the checker.</p><p>TXT record: <code>_datakip.{site.domain}</code></p><pre>datakip-verification={site.verification_token}</pre><button disabled={busy} onClick={()=>check('dns')}>Verify DNS record</button></details>}
+ <details className="dk-install-fallback"><summary>Privacy and consent</summary><p>Tracking respects DNT and GPC. Use the manual consent option where required, and call window.datakip('consent',true) only after permission; use false when withdrawn. Optional browser/session tracking requires data-audience="consent" and manual consent. No phone numbers or form values are collected.</p></details>
+ </aside></div></div>
 }
