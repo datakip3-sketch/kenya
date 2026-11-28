@@ -96,6 +96,6 @@ export default function AnalyticsView({site,tab,report,days,kind,filters,setFilt
  {(tab==='Geography'||tab==='Call clicks'||tab==='WhatsApp')&&<CountyMap rows={report?.kenya||[]} onSelect={region=>setFilters(f=>({...f,country:'KE',region,town:undefined}))}/>}
  {tab==='Conversions'&&<section className="card panel ml-conversion"><h3>Contact interaction rate</h3><strong>{report&&Number(totals.pageviews)>0?((Number(totals.phone||0)+Number(totals.whatsapp||0))/Number(totals.pageviews)*100).toFixed(1)+'%':'—'}</strong><p className="muted">Telephone and WhatsApp clicks per 100 pageviews. This is not a count of unique users or confirmed enquiries.</p></section>}
  <div className="ml-export"><ReportTools site={site} report={report} days={days} kind={kind} filters={filters} clear={()=>setFilters({})}/></div>
- <p className="foot">Africa/Nairobi · Aggregate counts · Estimated geography · Consent-based audience statistics are available separately.</p>
+ <p className="foot">Africa/Nairobi · Aggregate counts · Estimated geography (Unknown may indicate uncertain or conflicting estimates) · Consent-based audience statistics are available separately.</p>
  </div>
 }
