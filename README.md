@@ -31,3 +31,6 @@ Billing entitlement enforcement is now enabled only when DATAKIP_FREE_SITE_LIMIT
 
 ## HCode authentication deployment
 The browser client includes a fallback to the verified DataKip Supabase project using its public anon key. The backend requires `SUPABASE_SERVICE_ROLE_KEY` in HCode's private runtime environment; never commit that key or prefix it with `NEXT_PUBLIC_`. Rebuild and redeploy the `main` branch after changing environment variables. For password recovery, configure the Supabase Auth Site URL to `https://datakip.co.ke` and add `https://datakip.co.ke/reset-password` to the allowed redirect URLs. After deployment, test sign-in, the Platform admin page, and website creation. Do not treat source-level configuration tests as a live authentication test.
+
+### Authentication release auth-20261128-r3
+Browser authentication now imports a client-only module using fixed public DataKip project configuration (no frontend environment variables). The privileged client remains in a server-only module. The login page displays a build label and the sanitized initialization error, with a retry button if initialization fails. Visit `/datakip-release.json` after deploying to confirm HCode serves this release. Full live sign-in and production build verification are still required.
