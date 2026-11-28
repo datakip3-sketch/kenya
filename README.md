@@ -1,1 +1,16 @@
-# kenya
+# DataKip — analytics foundation
+
+A Next.js / Supabase application with a dashboard inspired by [Minilytics](https://github.com/surendrapandar/minilytics). This is an independent implementation, not a complete port. It deliberately collects aggregate event counts without persistent visitor identifiers.
+
+## HCode deployment
+
+Import this repository, select Node.js 20+ (prefer a supported LTS), install with npm install, build with npm run build, start with npm start. Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY (publishable/anon key), SUPABASE_SERVICE_ROLE_KEY (server-only). Never expose service role credentials or commit .env. Connect datakip.co.ke and configure Supabase Auth site URL and email redirect URLs. The SQL migration in supabase/migrations must be applied once.
+
+## Install
+Create an account, add a site, add its DNS TXT ownership record, verify, then add the generated script. The script uses no cookies or persistent IDs; respects DNT and GPC. Configure consent if applicable. The API validates site hostname and limits ingestion to 600 events/site/minute. Origin checks are not authentication; public analytics can still be spoofed.
+
+## Reporting
+Pageviews, phone/WhatsApp/email/directions/download/outbound click counts, generic goals, referrers, campaigns, pages, devices, countries, regions/counties, towns. No unique visitors, session duration, confirmed calls or revenue are claimed. Only enable TRUST_CLOUDFLARE_GEO when a trusted proxy overwrites geographic headers and direct origin access is prevented. City/region are approximate; unsupported proxy or missing values show Unknown. County mapping covers all 47 names and a starter set of town aliases. No raw IP, caller numbers, names, or GPS are stored. Paths may still contain identifiers; customize redaction or exclude sensitive pages before production.
+
+## Before production
+Run npm install (commit generated lockfile), npm run build, verify signup, RLS isolation, DNS, ingestion and cross-origin install. Establish data retention/cleanup and external rate limiting, review privacy disclosures, and test hosting and geo proxy. No telephony, Paystack, WhatsApp Business, revenue, subscriptions, uptime or external API integrations yet. The original upstream license is included for attribution; dashboard code here is independently implemented.
