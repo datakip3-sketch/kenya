@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {hasTracker,inspectTracker,publicIPv4,redirectTarget,checkInstallation,installationMessage} from '../lib/check-installation.mjs';
+import {hasTracker,inspectTracker,publicIPv4,redirectTarget,checkInstallation,installationMessage,inspectVerificationFile,checkVerificationFile} from '../lib/check-installation.mjs';
 const id='12345678-1234-1234-1234-123456789012';
 const tag='<script defer data-website-id="'+id+'" src="https://datakip.co.ke/js/script.js"></script>';
 test('real tracker markup, wrong IDs and inert markup',()=>{
@@ -39,4 +39,15 @@ test('stale homepage gets one bounded fresh retry without reflecting the website
  assert.ok(r.diagnostics.some(x=>x.found&&x.fresh));
  assert.equal(requests.length,4);
  assert.ok(requests.every(x=>!x.includes(id)));
+});
+
+test('dedicated verification file requires matching challenge and script, and does not follow redirects',async()=>{
+ const {verificationHtml,verificationFilename}=await import('../lib/verification-file.mjs');
+ const token='aa123456-1234-1234-1234-123456789012',html=verificationHtml({id,domain:'example.com',token});
+ assert.equal(inspectVerificationFile(html,id,'example.com',token),true);
+ assert.equal(inspectVerificationFile(html,id,'example.com','wrong'),false);
+ assert.equal(inspectVerificationFile(tag,id,'example.com',token),false);
+ assert.equal(inspectVerificationFile(html.replace(id,'wrong'),id,'example.com',token),false);
+ const urls=[];const result=await checkVerificationFile('example.com',id,token,{fetcher:async url=>{urls.push(url);return url==='https://example.com/'+verificationFilename(id)?{code:'html',status:200,html}:{code:'redirect',status:302,location:'https://example.com/'};}});
+ assert.ok(result.found);assert.equal(urls.length,2);assert.ok(urls.every(url=>!url.includes(token)));
 });
