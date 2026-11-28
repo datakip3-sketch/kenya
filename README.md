@@ -14,3 +14,6 @@ Pageviews, phone/WhatsApp/email/directions/download/outbound click counts, gener
 
 ## Before production
 Run npm install (commit generated lockfile), npm run build, verify signup, RLS isolation, DNS, ingestion and cross-origin install. Establish data retention/cleanup and external rate limiting, review privacy disclosures, and test hosting and geo proxy. No telephony, Paystack, WhatsApp Business, revenue, subscriptions, uptime or external API integrations yet. The original upstream license is included for attribution; dashboard code here is independently implemented.
+
+## Kenya geography reference
+Place the processed `kenya-geography.json` file in `public/` before deployment. The source reference comprises 47 counties and 1,620 named town/centre records; unmatched boundary records have null counties. The server resolves names against the reference, using an independently reported county to disambiguate duplicate names. It never uses town coordinates to identify a visitor. If the file is missing, the original starter mapping remains active. The optional `kenya-county-boundaries.geojson` is a simplified geographic display reference, not an implemented interactive map. Geo metadata still requires a trusted proxy with configured country/region/city headers; do not enable trust for client-supplied headers.
