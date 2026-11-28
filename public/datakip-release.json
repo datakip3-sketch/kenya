@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "automatic-traffic-20261128-r21",
+  "release": "hcode-origin-20261128-r22",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }

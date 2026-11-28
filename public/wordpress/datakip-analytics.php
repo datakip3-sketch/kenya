@@ -1,13 +1,13 @@
 <?php
 /**
  * Plugin Name: DataKip Analytics
- * Plugin URI: https://datakip.co.ke/
+ * Plugin URI: https://kenya.hcode.site/
  * Description: Connect your WordPress website to DataKip, verify installation and enable automatic cookieless website analytics where permitted.
- * Version: 1.4.0
+ * Version: 1.5.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: DataKip
- * Author URI: https://datakip.co.ke/
+ * Author URI: https://kenya.hcode.site/
  * License: GPL-2.0-or-later
  * Text Domain: datakip-analytics
  */
@@ -80,7 +80,7 @@ function datakip_wp_page() {
         <p><strong>Status:</strong> <?php echo esc_html($connected?'Tracking configured - check DataKip for live status':'Not connected'); ?></p>
         <p><strong>WordPress domain:</strong> <?php echo esc_html(wp_parse_url(home_url('/'),PHP_URL_HOST)); ?></p>
         <?php if ($connected): ?><p><strong>Website ID:</strong> <code><?php echo esc_html($s['id']); ?></code></p><?php endif; ?>
-        <p><a href="https://datakip.co.ke/" target="_blank" rel="noopener noreferrer">Open DataKip dashboard</a></p>
+        <p><a href="https://kenya.hcode.site/" target="_blank" rel="noopener noreferrer">Open DataKip dashboard</a></p>
       </div>
       <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="background:white;border:1px solid #D6E7E6;border-radius:10px;padding:20px;margin-bottom:16px">
         <input type="hidden" name="action" value="datakip_wp_save"><?php wp_nonce_field('datakip_wp_save'); ?>
@@ -97,13 +97,13 @@ function datakip_wp_page() {
         <p><label><input type="checkbox" name="audience" value="1" <?php checked($s['audience']); ?>> Enable consent-based browser and session measurement (manual mode only)</label></p>
         <p><label><input type="checkbox" name="vitals" value="1" <?php checked($s['vitals']); ?>> Collect Core Web Vitals when tracking is enabled</label></p>
         <p><label><input type="checkbox" name="include_admin" value="1" <?php checked($s['include_admin']); ?>> Include my own logged-in front-end visits for testing</label></p>
-        <p>The plugin loads a script from datakip.co.ke and sends permitted aggregate events to DataKip. No phone numbers or form values are sent by the tracker.</p>
+        <p>The plugin loads a script from kenya.hcode.site and sends permitted aggregate events to DataKip. No phone numbers or form values are sent by the tracker.</p>
         <?php submit_button('Save settings'); ?>
       </form>
       <div style="background:white;border:1px solid #D6E7E6;border-radius:10px;padding:20px;margin-bottom:16px">
         <h2 style="margin-top:0">3. Visit your website and check DataKip</h2>
         <p>Clear WordPress and CDN caches. Open the public homepage, then return to DataKip. Use a private window if logged-in visits are excluded. Honor any applicable consent requirements. The dashboard checks the connection automatically and shows the first recorded pageview.</p>
-        <p><a class="button button-primary" href="https://datakip.co.ke/" target="_blank" rel="noopener noreferrer">Check connection in DataKip</a></p>
+        <p><a class="button button-primary" href="https://kenya.hcode.site/" target="_blank" rel="noopener noreferrer">Check connection in DataKip</a></p>
       </div>
       <?php if ($connected): ?><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><input type="hidden" name="action" value="datakip_wp_disconnect"><?php wp_nonce_field('datakip_wp_disconnect'); ?><button class="button" type="submit">Disconnect and remove tracking</button></form><?php endif; ?>
     </div>
@@ -118,7 +118,7 @@ add_action('wp_head', function() {
     $vitals=!empty($s['vitals'])?'on':'off';
     $domain = strtolower((string)wp_parse_url(home_url('/'),PHP_URL_HOST));
     if (!$domain) return;
-    printf('<script defer data-domain="%s" data-website-id="%s" data-consent="%s" data-audience="%s" data-vitals="%s" src="https://datakip.co.ke/js/script.js?v=1.4.0"></script>'."\n",esc_attr($domain),esc_attr($s['id']),esc_attr($mode),esc_attr($audience),esc_attr($vitals));
+    printf('<script defer data-domain="%s" data-website-id="%s" data-consent="%s" data-audience="%s" data-vitals="%s" src="https://kenya.hcode.site/js/script.js?v=1.5.0"></script>'."\n",esc_attr($domain),esc_attr($s['id']),esc_attr($mode),esc_attr($audience),esc_attr($vitals));
 }, 20);
 
 // Public, read-only installation evidence. The values come only from the
