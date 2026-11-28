@@ -1,4 +1,5 @@
 import {resolveTxt} from 'node:dns/promises';
+import {COOLDOWN_MS,retryAfterSeconds} from '../../../lib/verification-retry.mjs';
 import {authenticated,serverClient} from '../../../lib/supabase';
 import {boundedText,validSite} from '../../../lib/integrations';
 import {checkInstallation,installationMessage} from '../../../lib/check-installation.mjs';
@@ -14,22 +15,28 @@ export async function POST(req){
   if(readError)return json({error:'Could not load website.'},503);
   if(!s)return json({error:'Site not found.'},404);
   if(s.verified_at)return json({ok:true,verified_at:s.verified_at,method:s.verification_method||'dns'});
-  const now=new Date(),cutoff=new Date(now.getTime()-30000).toISOString();
+  const now=new Date(),cutoff=new Date(now.getTime()-COOLDOWN_MS).toISOString();
   // Atomically claim a cooldown, including across multiple server instances.
   const {data:claimed,error:claimError}=await db.from('datakip_sites').update({last_install_check_at:now.toISOString()}).eq('id',id).eq('owner_id',user.id).is('verified_at',null).or('last_install_check_at.is.null,last_install_check_at.lt.'+cutoff).select('id').maybeSingle();
   if(claimError)return json({error:'Could not start verification.'},503);
-  if(!claimed)return json({error:'A check was just requested. Try again in 30 seconds.'},429);
+  if(!claimed){
+   const {data:current,error}=await db.from('datakip_sites').select('verified_at,verification_method,last_install_check_at').eq('id',id).eq('owner_id',user.id).maybeSingle();
+   if(error||!current)return json({error:'Could not read verification status.'},503);
+   if(current.verified_at)return json({ok:true,verified_at:current.verified_at,method:current.verification_method||'dns'});
+   const seconds=retryAfterSeconds(current.last_install_check_at);
+   return Response.json({ok:false,pending:true,cooldown:true,retry_after:seconds,message:'A verification check is already scheduled or recently ran. The dashboard will retry automatically.'},{status:202,headers:{'Cache-Control':'no-store','Retry-After':String(seconds)}});
+  }
   let found=false,result=null;
   if(method==='dns'){
    try{const rows=await resolveTxt('_datakip.'+s.domain);found=rows.some(row=>row.join('')==='datakip-verification='+s.verification_token);}catch{}
   }else{
    result=await checkInstallation(s.domain,s.id);found=result.found;
   }
-  if(!found)return json({ok:false,pending:true,message:method==='dns'?'DNS TXT record not found.':installationMessage(result),diagnostics:result?.diagnostics||[]},200);
+  if(!found)return json({ok:false,pending:true,message:method==='dns'?'DNS TXT record not found.':installationMessage(result),diagnostics:result?.diagnostics||[],checked_at:new Date().toISOString()},200);
   const verifiedAt=new Date().toISOString();
   const {data:updated,error}=await db.from('datakip_sites').update({verified_at:verifiedAt,verification_method:method}).eq('id',id).eq('owner_id',user.id).is('verified_at',null).select('verified_at,verification_method').maybeSingle();
   if(error)return json({error:'Could not save verification.'},503);
   if(!updated){const {data:current,error:refreshError}=await db.from('datakip_sites').select('verified_at,verification_method').eq('id',id).eq('owner_id',user.id).maybeSingle();if(refreshError||!current?.verified_at)return json({error:'Could not confirm website.'},503);return json({ok:true,verified_at:current.verified_at,method:current.verification_method||'dns'});}
-  return json({ok:true,verified_at:updated.verified_at,method:updated.verification_method,message:result?installationMessage(result):'Domain verified using DNS.',diagnostics:result?.diagnostics||[]});
+  return json({ok:true,verified_at:updated.verified_at,method:updated.verification_method,message:result?installationMessage(result):'Domain verified using DNS.',diagnostics:result?.diagnostics||[],checked_at:new Date().toISOString()});
  }catch{return json({error:'Verification service is unavailable. Please try again.'},503);}
 }

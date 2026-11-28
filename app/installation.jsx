@@ -2,38 +2,57 @@
 import {useState,useEffect,useRef} from 'react';
 import {Icon} from './panel-shell';
 import {MetricGrid} from './metric-card';
+import {nextCheckAt} from '../lib/verification-retry.mjs';
 const platforms=[['wordpress','WordPress'],['manual','HTML / Other'],['nextjs','Next.js'],['gtm','Google Tag Manager']];
 const localDate=v=>v?new Date(v).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}):'—';
 function Step({n,title,children}){return <section className="dk-onboard-step"><span className="dk-onboard-number">{n}</span><div><h3>{title}</h3>{children}</div></section>}
 export default function Installation({site,db,script,onVerified}){
- const [diagnostics,SetDiagnostics]=useState([]),[busy,B]=useState(false),[status,S]=useState(''),[activity,A]=useState({last:null,pageview:null,loaded:false,error:false}),[copied,C]=useState(''),[platform,P]=useState('wordpress'),[manual,M]=useState(false);
- const running=useRef(false),alive=useRef(true),latest=useRef(onVerified),lastCheck=useRef(0);latest.current=onVerified;
+ const [diagnostics,SetDiagnostics]=useState([]),[busy,B]=useState(false),[status,S]=useState(''),[activity,A]=useState({last:null,pageview:null,loaded:false,error:false}),[copied,C]=useState(''),[platform,P]=useState('wordpress'),[manual,M]=useState(false),[retryAt,RetryAt]=useState(0),[remaining,Remaining]=useState(0),[checkedAt,CheckedAt]=useState(null);
+ const running=useRef(false),alive=useRef(true),latest=useRef(onVerified),nextAttempt=useRef(0);latest.current=onVerified;
  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
  const code=manual?script.replace('<script defer','<script defer data-consent="manual"'):script;
  const nextCode='import Script from "next/script";\n\n<Script strategy="afterInteractive"\n  data-domain="'+site.domain+'"\n  data-website-id="'+site.id+'"\n  '+(manual?'data-consent="manual"\n  ':'')+'src="https://datakip.co.ke/js/script.js" />';
  const selectedCode=platform==='nextjs'?nextCode:code;
  async function copy(value,label){try{await navigator.clipboard.writeText(value);C(label);}catch{S('Select the text and copy it manually.');}}
+ function schedule(at){nextAttempt.current=at;if(alive.current){RetryAt(at);Remaining(Math.max(0,Math.ceil((at-Date.now())/1000)));}}
  async function check(method='script',automatic=false){
   if(running.current||site.verified_at)return;
-  if(automatic&&Date.now()-lastCheck.current<30000)return;
-  running.current=true;lastCheck.current=Date.now();B(true);if(!automatic){S('Checking connection…');SetDiagnostics([]);}
+  if(Date.now()<nextAttempt.current)return;
+  running.current=true;B(true);
+  // Keep the last real result visible while another check runs.
+  let next=nextCheckAt({status:503});
   try{
    const {data}=await db.auth.getSession();if(!data?.session)throw Error('Sign in again before checking installation.');
-   const r=await fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({id:site.id,method})});
+   const r=await fetch('/api/verify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token},body:JSON.stringify({id:site.id,method}),cache:'no-store'});
    const d=await r.json().catch(()=>({}));if(!alive.current)return;
-   if(!r.ok){if(!automatic||r.status!==429)S(d.error||'Unable to check installation.');return;}
-   SetDiagnostics(Array.isArray(d.diagnostics)?d.diagnostics:[]);if(d.ok){S(d.message||'Website verified. Refresh the public website to send a pageview.');latest.current(d);}
-   else S(d.message||'Waiting for installation.');
-  }catch(e){if(alive.current)S(e.message||'Unable to check installation.');}
-  finally{running.current=false;if(alive.current)B(false);}
+   if(r.status===429||d.cooldown){
+    next=nextCheckAt({status:r.status===429?429:202,retryAfter:d.retry_after??r.headers.get('Retry-After')});
+    S(previous=>previous||'Another check recently ran. DataKip will retry automatically.');
+    return;
+   }
+   next=nextCheckAt({status:r.status});
+   if(!r.ok){S(d.error||'Unable to check installation (HTTP '+r.status+').');return;}
+   if(Array.isArray(d.diagnostics))SetDiagnostics(d.diagnostics);
+   CheckedAt(d.checked_at||new Date().toISOString());
+   if(d.ok){S(d.message||'Website verified. Refresh the public website to send a pageview.');latest.current(d);return;}
+   S(d.message||'Waiting for installation.');
+  }catch(e){if(alive.current)S(e.message||'Unable to check installation.');next=nextCheckAt({status:503});}
+  finally{running.current=false;if(alive.current){B(false);schedule(next);}}
  }
  useEffect(()=>{
   if(site.verified_at)return;
-  const run=()=>{if(document.visibilityState==='visible')check('script',true)};
-  const timer=setInterval(run,30000),initial=setTimeout(run,1200);
-  document.addEventListener('visibilitychange',run);
-  return()=>{clearInterval(timer);clearTimeout(initial);document.removeEventListener('visibilitychange',run)};
+  // Single scheduler, independent of render frequency. Manual and automatic actions
+  // share the same retry deadline; a completed request always gets a fresh interval.
+  const tick=()=>{if(document.visibilityState==='visible'&&!running.current&&Date.now()>=nextAttempt.current)check('script',true);};
+  const timer=setInterval(tick,1000),initial=setTimeout(tick,1200);
+  document.addEventListener('visibilitychange',tick);
+  return()=>{clearInterval(timer);clearTimeout(initial);document.removeEventListener('visibilitychange',tick)};
  },[site.id,site.verified_at]);
+ useEffect(()=>{
+  if(!retryAt||site.verified_at){Remaining(0);return;}
+  const tick=()=>Remaining(Math.max(0,Math.ceil((retryAt-Date.now())/1000)));
+  tick();const t=setInterval(tick,1000);return()=>clearInterval(t);
+ },[retryAt,site.verified_at]);
  useEffect(()=>{
   if(!site.verified_at)return;let active=true,loading=false;
   async function load(){
@@ -49,7 +68,7 @@ export default function Installation({site,db,script,onVerified}){
  },[db,site.id,site.verified_at]);
  const verified=!!site.verified_at,detected=verified&&site.verification_method==='script',hasPageview=!!activity.pageview;
  const cards=[
- {label:'Domain verification',value:verified?'Verified':'Pending',note:verified?(detected?'Confirmed by tracking script':'Confirmed by DNS'):'Automatic check in progress',icon:'Platform admin',tone:verified?'green':'teal'},
+ {label:'Domain verification',value:verified?'Verified':'Pending',note:verified?(detected?'Confirmed by tracking script':'Confirmed by DNS'):busy?'Checking public homepage':remaining?'Next check in '+remaining+'s':'Ready to check',icon:'Platform admin',tone:verified?'green':'teal'},
  {label:'Tracking script',value:detected?'Detected':hasPageview?'Sending data':'Waiting',note:detected?'Found on the public homepage':hasPageview?'A pageview was recorded':'Install and publish your tracker',icon:'Settings & install'},
  {label:'First pageview',value:hasPageview?'Received':activity.error?'Unavailable':'Waiting',note:hasPageview?'Latest pageview: '+localDate(activity.pageview):verified?'Visit the public website':'Available after verification',icon:'Pages & content',tone:hasPageview?'green':'teal'}
  ];
@@ -61,7 +80,7 @@ export default function Installation({site,db,script,onVerified}){
  <div className="dk-platform-tabs" role="group" aria-label="Installation method">{platforms.map(([key,label])=><button key={key} type="button" aria-pressed={platform===key} className={platform===key?'active':''} onClick={()=>{P(key);C('')}}>{label}</button>)}</div>
  {platform==='wordpress'?<>
  <Step n="1" title="Install the WordPress plugin"><p>Upload and activate the ZIP via Plugins → Add New → Upload Plugin.</p><a className="dk-wp-download" href="/wordpress/datakip-analytics.zip" download><Icon name="Settings & install" size={18}/> Download DataKip Analytics <span>v1.2.0 · ZIP</span></a></Step>
- <Step n="2" title="Copy your website ID"><p>In WordPress, go to Settings → DataKip Analytics. Paste this ID, choose the appropriate consent mode, and save.</p><div className="dk-onboard-copy"><code>{site.id}</code><button type="button" onClick={()=>copy(site.id,'id')}><Icon name="copy" size={16}/>{copied==='id'?'Copied':'Copy ID'}</button></div><p className="muted">No temporary setup code is needed. If you previously installed the manual snippet, remove it to avoid duplicate trackers.</p></Step>
+ <Step n="2" title="Copy your website ID"><p>In WordPress, go to Settings → DataKip Analytics. Paste this ID, choose the appropriate consent mode, and save.</p><div className="dk-onboard-copy"><code>{site.id}</code><button type="button" onClick={()=>copy(site.id,'id')}><Icon name="copy" size={16}/>{copied==='id'?'Copied':'Copy ID'}</button></div><p className="muted">Use only one installation method. If using the WordPress plugin, remove the manually added header.php snippet and keep the plugin's consent settings.</p></Step>
  </>:<>
  <Step n="1" title="Copy your tracking code"><p>{platform==='nextjs'?'Import Script and add the component to the root layout. Dynamically injected scripts may require optional DNS confirmation.':platform==='gtm'?'Create a Custom HTML tag in Google Tag Manager. Use the appropriate consent-aware trigger and publish the container. Dynamic tags may require optional DNS confirmation.':'Paste the script into the public website header before the closing head tag.'}</p><label className="dk-consent-option"><input type="checkbox" checked={manual} onChange={e=>M(e.target.checked)}/> Wait for explicit consent from my consent manager</label><pre>{selectedCode}</pre><button type="button" className="primary" onClick={()=>copy(selectedCode,'script')}><Icon name="copy" size={16}/>{copied==='script'?'Copied!':'Copy tracking code'}</button></Step>
  <Step n="2" title="Publish your website"><p>Publish the changes on your public HTTPS homepage and the other pages you want to measure. Clear the website and CDN caches if needed.</p></Step>
@@ -72,11 +91,11 @@ export default function Installation({site,db,script,onVerified}){
  <div className="dk-status-row"><Icon name="check" size={19}/><div><b>Website registered</b><small>Unique ID assigned</small></div></div>
  <div className={'dk-status-row '+(verified?'complete':'waiting')}><Icon name={verified?'check':'clock'} size={19}/><div><b>Domain verified</b><small>{verified?'Ownership check complete':'Waiting for installation check'}</small></div></div>
  <div className={'dk-status-row '+(hasPageview?'complete':'waiting')}><Icon name={hasPageview?'check':'clock'} size={19}/><div><b>Pageview received</b><small>{activity.error?'Could not load activity; retrying':hasPageview?'Analytics has received traffic':'Waiting for a permitted pageview'}</small></div></div>
- {!verified&&<button className="primary dk-wide" disabled={busy} onClick={()=>check()}><Icon name="refresh" size={17}/>{busy?'Checking…':'Check installation'}</button>}
+ {!verified&&<button className="primary dk-wide" disabled={busy||remaining>0} onClick={()=>check()}><Icon name="refresh" size={17}/>{busy?'Checking…':remaining>0?'Next check in '+remaining+'s':'Check installation'}</button>}
  {verified&&<p className="dk-onboard-last"><b>Latest recorded event</b><span>{activity.error?'Unavailable':activity.loaded?localDate(activity.last):'Loading…'}</span></p>}
- {status&&<p className="dk-install-feedback" role="status">{status}</p>}
- {diagnostics.length>0&&<details className="dk-install-fallback"><summary>Installation diagnostics</summary>{diagnostics.map(x=><p key={x.host}><b>{x.host}</b>: {String(x.code).replaceAll('_',' ')}{x.status?' (HTTP '+x.status+')':''}</p>)}</details>}
- <details className="dk-install-fallback"><summary>Tracking not showing?</summary><p>Open the public website, press F12 and use Network to search for datakip. Script.js should load. HTTP 204 from /api/event means the request was accepted; HTTP 403 may mean unverified domain or an invalid origin. Temporarily add data-debug="true" to the HTML script for console diagnostics. Remove it after testing.</p><p>For Content Security Policy, permit https://datakip.co.ke in script-src and connect-src, while keeping other restrictions. Browser blockers and consent settings may prevent tracking.</p></details>
+ {status&&<p className="dk-install-feedback" role="status">{status}</p>}{checkedAt&&<p className="muted" style={{fontSize:11}}>Last completed check: {localDate(checkedAt)}</p>}
+ {diagnostics.length>0&&<details className="dk-install-fallback" open={!verified}><summary>Installation diagnostics</summary>{diagnostics.map(x=><p key={x.host}><b>{x.host}</b>: {String(x.code).replaceAll('_',' ')}{x.status?' (HTTP '+x.status+')':''}{x.fresh?' · fresh response':''}</p>)}</details>}
+ <details className="dk-install-fallback"><summary>Tracking not showing?</summary><p>Use only one tracking method. If using the WordPress plugin, remove the manual snippet, clear both WordPress and CDN caches, and open a private browser window. Open the public website, press F12 and use Network to search for datakip. Script.js should load. HTTP 204 from /api/event means the request was accepted; HTTP 403 may mean unverified domain or an invalid origin. Temporarily add data-debug="true" to the HTML script for console diagnostics. Remove it after testing.</p><p>For Content Security Policy, permit https://datakip.co.ke in script-src and connect-src, while keeping other restrictions. Browser blockers and consent settings may prevent tracking.</p></details>
  {!verified&&<details className="dk-install-fallback"><summary>Optional DNS verification</summary><p>Use this if the script is injected dynamically or the public homepage is inaccessible to the checker.</p><p>TXT record: <code>_datakip.{site.domain}</code></p><pre>datakip-verification={site.verification_token}</pre><button disabled={busy} onClick={()=>check('dns')}>Verify DNS record</button></details>}
  <details className="dk-install-fallback"><summary>Privacy and consent</summary><p>Tracking respects DNT and GPC. Use the manual consent option where required, and call window.datakip('consent',true) only after permission; use false when withdrawn. Optional browser/session tracking requires data-audience="consent" and manual consent. No phone numbers or form values are collected.</p></details>
  </aside></div></div>

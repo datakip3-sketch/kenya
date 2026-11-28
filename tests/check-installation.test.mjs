@@ -28,3 +28,15 @@ test('checker follows only allowed redirects and produces actionable diagnostics
 });
 
 test('declared domain must match when present',()=>{assert.equal(inspectTracker(tag,id,'example.com').found,true);assert.equal(inspectTracker(tag.replace('defer','data-domain="www.example.com"'),id,'example.com').found,true);assert.equal(inspectTracker(tag.replace('defer','data-domain="other.test"'),id,'example.com').code,'wrong_domain');});
+
+test('stale homepage gets one bounded fresh retry without reflecting the website ID',async()=>{
+ const requests=[];
+ const r=await checkInstallation('example.com',id,{fetcher:async url=>{
+  requests.push(url);
+  return {code:'html',status:200,html:new URL(url).searchParams.has('datakip_check')?tag:'<html></html>'};
+ }});
+ assert.equal(r.found,true);
+ assert.ok(r.diagnostics.some(x=>x.found&&x.fresh));
+ assert.equal(requests.length,4);
+ assert.ok(requests.every(x=>!x.includes(id)));
+});

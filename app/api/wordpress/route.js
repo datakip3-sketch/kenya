@@ -1,6 +1,7 @@
 import {authenticated,serverClient,privateKey} from '../../../lib/supabase';
 import {boundedText,validSite} from '../../../lib/integrations';
 import {issuePairing,readPairing} from '../../../lib/wordpress-pairing.mjs';
+import {COOLDOWN_MS,retryAfterSeconds} from '../../../lib/verification-retry.mjs';
 import {checkInstallation,installationMessage} from '../../../lib/check-installation.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -25,10 +26,16 @@ export async function POST(req){
   if(!s)return json({error:'Website not found.'},404);
   if(canonical(input.domain)!==canonical(s.domain))return json({error:'WordPress domain does not match the website registered in DataKip.'},403);
   if(s.verified_at)return json({ok:true,verified_at:s.verified_at,method:s.verification_method||'dns',already_verified:true});
-  const now=new Date(),cutoff=new Date(now.getTime()-30000).toISOString();
+  const now=new Date(),cutoff=new Date(now.getTime()-COOLDOWN_MS).toISOString();
   const {data:claimed,error:claimError}=await db.from('datakip_sites').update({last_install_check_at:now.toISOString()}).eq('id',s.id).is('verified_at',null).or('last_install_check_at.is.null,last_install_check_at.lt.'+cutoff).select('id').maybeSingle();
   if(claimError)return json({error:'Could not start verification.'},503);
-  if(!claimed)return json({error:'A check was just requested. Try again in 30 seconds.'},429);
+  if(!claimed){
+   const {data:current,error}=await db.from('datakip_sites').select('verified_at,verification_method,last_install_check_at').eq('id',s.id).maybeSingle();
+   if(error||!current)return json({error:'Could not read verification status.'},503);
+   if(current.verified_at)return json({ok:true,verified_at:current.verified_at,method:current.verification_method||'dns',already_verified:true});
+   const seconds=retryAfterSeconds(current.last_install_check_at);
+   return Response.json({ok:false,pending:true,cooldown:true,retry_after:seconds,message:'A check recently ran. Use the DataKip dashboard to see the result and automatic retry.'},{status:202,headers:{'Cache-Control':'no-store','Retry-After':String(seconds)}});
+  }
   const result=await checkInstallation(s.domain,s.id);const {found}=result;
   if(!found)return json({ok:false,pending:true,message:installationMessage(result),diagnostics:result.diagnostics});
   const verifiedAt=new Date().toISOString();
