@@ -24,6 +24,7 @@ const tabGroups={
 function label(dim,value){
  if(dim==='kind')return names[value]||String(value).replaceAll('_',' ');
  if(dim==='country'&&/^[A-Z]{2}$/.test(value)&&value!=='ZZ'){try{return new Intl.DisplayNames(['en'],{type:'region'}).of(value)||value;}catch{}}
+ if(['country','region','county','town'].includes(dim)&&(!value||value==='Unknown'))return 'Uncertain / unavailable';
  return value||'Unknown';
 }
 function Label({dim,value,kenya=false}){return <span className="ml-label"><span className="ml-row-icon">{dim==='country'?<CountryFlag code={value}/>:dim==='county'||dim==='region'&&kenya?<CountyFlag name={value} size={15}/>:dim==='source'?<SourceIcon value={value}/>:dim==='device'?<DeviceIcon value={value}/>:<Icon name={glyph[dim]||'Events'} size={15}/>}</span><span title={label(dim,value)}>{label(dim,value)}</span></span>}
@@ -96,6 +97,6 @@ export default function AnalyticsView({site,tab,report,days,kind,filters,setFilt
  {(tab==='Geography'||tab==='Call clicks'||tab==='WhatsApp')&&<CountyMap rows={report?.kenya||[]} onSelect={region=>setFilters(f=>({...f,country:'KE',region,town:undefined}))}/>}
  {tab==='Conversions'&&<section className="card panel ml-conversion"><h3>Contact interaction rate</h3><strong>{report&&Number(totals.pageviews)>0?((Number(totals.phone||0)+Number(totals.whatsapp||0))/Number(totals.pageviews)*100).toFixed(1)+'%':'—'}</strong><p className="muted">Telephone and WhatsApp clicks per 100 pageviews. This is not a count of unique users or confirmed enquiries.</p></section>}
  <div className="ml-export"><ReportTools site={site} report={report} days={days} kind={kind} filters={filters} clear={()=>setFilters({})}/></div>
- <p className="foot">Africa/Nairobi · Aggregate counts · Estimated geography (Unknown may indicate uncertain or conflicting estimates) · Consent-based audience statistics are available separately.</p>
+ <p className="foot">Africa/Nairobi · Aggregate counts · Countries, counties and towns are approximate network estimates; uncertain / unavailable may indicate conflicting or missing data · Consent-based audience statistics are available separately.</p>
  </div>
 }
