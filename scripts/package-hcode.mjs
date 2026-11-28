@@ -25,6 +25,7 @@ export function packageHCode(root=process.cwd()){
  mkdirSync(join(server,'.next'),{recursive:true});
  cpSync(statics,join(server,'.next','static'),{recursive:true});
  cpSync(publicDir,join(server,'public'),{recursive:true});
+ const geo=resolve(root,'data','geo');if(existsSync(join(geo,'manifest.json'))){mkdirSync(join(server,'data'),{recursive:true});cpSync(geo,join(server,'data','geo'),{recursive:true});}
  writeFileSync(join(server,'index.mjs'),launcher);
  for(const path of ['index.mjs','server.js','.next/static','public/datakip-release.json','public/kenya-geography.json','public/js/script.js']){
   if(!existsSync(join(server,path)))throw new Error('Missing packaged artifact: '+path);

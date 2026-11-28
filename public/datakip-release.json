@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "geo-lookup-20261128-r23",
+  "release": "geoengine-20261128-r24",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }

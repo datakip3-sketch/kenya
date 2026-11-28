@@ -6,3 +6,7 @@ node_modules
 public/js/web-vitals.iife.js
 
 /public/country-flags/generated/
+
+/data/geo/
+/data/geo.building/
+/data/geo.previous/

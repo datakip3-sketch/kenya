@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/install-country-flags.mjs && node scripts/copy-vitals.mjs && next build && node scripts/package-hcode.mjs",
+    "build": "node scripts/install-country-flags.mjs && node scripts/copy-vitals.mjs && node scripts/build-geo-engine.mjs && next build && node scripts/package-hcode.mjs",
     "start": "node .output/server/index.mjs",
     "test": "node --test tests/*.test.mjs",
-    "predev": "node scripts/install-country-flags.mjs"
+    "predev": "node scripts/install-country-flags.mjs",
+    "geo:build": "node scripts/build-geo-engine.mjs"
   },
   "dependencies": {
     "next": "15.5.12",
@@ -18,7 +19,6 @@
     "tailwindcss": "3.4.17",
     "postcss": "8.4.49",
     "autoprefixer": "10.4.20",
-    "parse5": "7.2.1",
-    "fast-geoip": "1.1.88"
+    "parse5": "7.2.1"
   }
 }
