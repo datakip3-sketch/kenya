@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "brand-20261128-r12",
+  "release": "tailwind-20261128-r13",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }

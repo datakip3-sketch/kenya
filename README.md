@@ -58,3 +58,6 @@ Country flags use 246 PNG assets from [ashleedawg/flags](https://github.com/ashl
 
 ### DataKip brand refresh (r12)
 Urbanist variable font (SIL OFL 1.1, official Google Fonts repository) is self-hosted and applied across the interface. Brand palette: #17252A ink, #2B7A78 primary, #3AAFA9 accent, #DEF2F1 mint, #FEFFFF white. Status indicators and third-party brand marks retain meaningful colors. Meru and Tharaka Nithi flags use the two user-provided local WebP images; all 47 county mappings are covered. See public/fonts/OFL.txt and public/county-flags/README.md. No new npm dependency or database migration is required.
+
+### Tailwind UI polish (r13)
+Tailwind CSS 3.4.17 is compiled by PostCSS during Next.js builds. The utility prefix `tw-` and disabled Preflight protect existing components, flag sprites, custom charts and responsive shell. Shared brand tokens mirror the five DataKip colors; Urbanist remains local. Dashboard page headings, website directory hero, cards, breakdown panels, login/recovery and controls have been polished using Tailwind utilities and existing targeted CSS. No tracking, authentication, payment or database API was replaced. No extra runtime CSS CDN is used.
