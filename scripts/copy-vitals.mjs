@@ -1,0 +1,1 @@
+import {copyFileSync,mkdirSync} from 'node:fs';mkdirSync('public/js',{recursive:true});copyFileSync('node_modules/web-vitals/dist/web-vitals.iife.js','public/js/web-vitals.iife.js');

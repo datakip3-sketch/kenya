@@ -1,0 +1,5 @@
+import {serverClient} from '../../../lib/supabase';
+import {boundedText,validSite} from '../../../lib/integrations';
+function resp(origin,status){return new Response(null,{status,headers:{'Access-Control-Allow-Origin':origin||'null','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'}})}
+export function OPTIONS(req){return resp(req.headers.get('origin'),204)}
+export async function POST(req){const origin=req.headers.get('origin');let host,d;try{const u=new URL(origin);if(!['https:','http:'].includes(u.protocol))throw Error();host=u.hostname.toLowerCase();d=JSON.parse(await boundedText(req,512))}catch{return resp(origin,400)}if(!validSite(d.site)||!['LCP','CLS','INP'].includes(d.metric)||typeof d.value!=='number'||!Number.isFinite(d.value)||d.value<0)return resp(origin,400);const bucket=Math.min(1000,Math.round(d.value/(d.metric==='CLS'?.001:10)));const db=serverClient();const {data,error}=await db.rpc('datakip_vital_ingest',{p_site:d.site,p_host:host,p_metric:d.metric,p_bucket:bucket});return resp(origin,error?503:data?204:403);}

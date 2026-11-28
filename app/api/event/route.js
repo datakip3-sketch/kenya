@@ -1,3 +1,4 @@
+import {createHmac} from 'node:crypto';
 import {serverClient} from '../../../lib/supabase';
 import {geography} from '../../../lib/geo';
 export const runtime='nodejs';
@@ -14,4 +15,7 @@ let source='Direct';try{const h=new URL(p.referrer).hostname.toLowerCase().repla
 const campaign=typeof p.campaign==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(p.campaign)?p.campaign:'Unknown';
 const ua=req.headers.get('user-agent')||'';const device=/ipad|tablet/i.test(ua)?'Tablet':/mobile|android|iphone/i.test(ua)?'Mobile':'Desktop / other';
 const geo=geography(req.headers);const db=serverClient();const {data,error}=await db.rpc('datakip_ingest',{p_site:p.site,p_host:host,p_kind:p.kind,p_path:safePath(p.path),p_source:source,p_campaign:campaign,p_country:geo.country,p_region:geo.region,p_town:geo.town,p_device:device});
-if(error)return response(origin,503);return response(origin,data?204:403);}
+if(error)return response(origin,503);if(!data)return response(origin,403);
+const key=process.env.DATAKIP_AUDIENCE_SECRET;
+if(p.kind==='pageview'&&key?.length>=32&&typeof p.visitor==='string'&&typeof p.session==='string'&&/^[a-f0-9-]{36}$/i.test(p.visitor)&&/^[a-f0-9-]{36}$/i.test(p.session)){const hash=(label,value)=>createHmac('sha256',key).update(p.site+':'+label+':'+value).digest('hex');await db.rpc('datakip_audience_ping',{p_site:p.site,p_visitor:hash('v',p.visitor),p_session:hash('s',p.session)});}
+return response(origin,204);}
