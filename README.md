@@ -40,3 +40,6 @@ Use `npm install` (or install dependencies using the platform's package manager)
 
 ## Dashboard UI
 The DataKip React panel is adapted from the visual layout of [Sneat Free Bootstrap HTML Admin Template](https://github.com/themeselection/sneat-bootstrap-html-admin-template-free), with original local SVG icons and CSS (no additional Bootstrap or Gulp dependencies). Attribution and MIT license are retained. The shell provides grouped navigation, collapsed desktop sidebar, mobile drawer, page search, site selection, account menu and add-site dialog. Existing APIs and tracking code are unchanged. Release: `sneat-20261128-r6`.
+
+### Private server key troubleshooting (r7)
+User access tokens are validated through the public Supabase key. Privileged database operations require a valid private `SUPABASE_SERVICE_ROLE_KEY` from the same project. HCode must store only the key value, without surrounding quotes or a variable assignment prefix. The server rejects malformed keys and legacy JWTs with a non-service-role claim or wrong project reference, and reports credential errors separately from expired user sessions. A valid key must still be accepted by Supabase itself; local shape validation does not establish validity. Do not share private keys in chat or commit them to source.
