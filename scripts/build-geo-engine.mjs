@@ -46,7 +46,7 @@ async function main(){
  if(old?.month===month&&old.scope===wanted){console.log('[GeoEngine] Reusing current database');return;}
  mkdirSync(resolve('data'),{recursive:true});
  for(const format of ['city','country']){
-  if(format==='country'&&(old?.format==='city'||process.env.DATAKIP_GEO_SHA256))break;
+  if(format==='country'&&(old?.format==='city'||process.env.DATAKIP_GEO_SHA256||process.env.DATAKIP_GEO_REQUIRED==='true'))break;
   for(const m of months){
    try{
     rmSync(stage,{recursive:true,force:true});mkdirSync(stage,{recursive:true});
