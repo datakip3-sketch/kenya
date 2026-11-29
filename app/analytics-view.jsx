@@ -1,7 +1,7 @@
 'use client';
 import {chartPath} from '../lib/smooth-chart.mjs';
 import {useEffect,useId,useMemo,useRef,useState} from 'react';
-import {Icon,SourceIcon,DeviceIcon,BrandIcon} from './icons';
+import {Icon,SourceIcon,DeviceIcon} from './icons';
 import {CountyFlag} from './county-flag';
 import {CountryFlag} from './country-flag';
 import {CountyMap,ReportTools} from './modules';
@@ -98,7 +98,7 @@ function OverviewSummary({report,onMetric}){
  </section>
  <section className="card ml-breakdown"><div className="ml-panel-head"><div><h3>Device types</h3><span className="ml-subtitle">Operating systems · pageviews</span></div><Icon name="Devices" size={20}/></div>
  <strong className="dk-overview-total">{details?fmt(osTotal):'—'}</strong>
- {status?<p className="muted">{status}</p>:<div className="dk-overview-list">{platforms.map(osName=>{const n=Number(os.find(r=>r.label===osName)?.n||0),pct=osTotal?n/osTotal*100:0;return <div key={osName} className="dk-overview-row dk-platform-row"><span>{platformBrands[osName]?<BrandIcon name={platformBrands[osName]} size={17}/>:<Icon name="Devices" size={17}/>} {osName==='Unknown'?'Unknown / older data':osName}</span><div className="dk-platform-bar" aria-hidden="true"><i style={{width:pct+'%'}}/></div><b>{fmt(n)}</b><small>{pct.toFixed(1)}%</small></div>})}</div>}
+ {status?<p className="muted">{status}</p>:<div className="dk-overview-list">{platforms.map(osName=>{const n=Number(os.find(r=>r.label===osName)?.n||0),pct=osTotal?n/osTotal*100:0;return <div key={osName} className="dk-overview-row dk-platform-row"><span>{platformBrands[osName]?<Icon name={osName==='Android'||osName==='iOS'?'mobile':'desktop'} size={17}/>:<Icon name="Devices" size={17}/>} {osName==='Unknown'?'Unknown / older data':osName}</span><div className="dk-platform-bar" aria-hidden="true"><i style={{width:pct+'%'}}/></div><b>{fmt(n)}</b><small>{pct.toFixed(1)}%</small></div>})}</div>}
  </section></div>
 }
 function RecentActivity({report,tab}){
@@ -130,7 +130,7 @@ export default function AnalyticsView({site,tab,report,days,kind,filters,setFilt
  <section className="card ml-overview tw-shadow-surface"><Timeline report={report} days={days} kind={kind} loading={loading}/></section>
  {tab==='Overview'&&<OverviewSummary report={report} onMetric={onMetric}/>}
  {['Overview','Pages & content','Call clicks','WhatsApp','Events'].includes(tab)&&<RecentActivity key={site.id+tab} report={report} tab={tab}/>}
- {tab==='Devices'&&<OverviewSummary report={report} onMetric={()=>setTab('Events')}/>}
+ 
  <div className="ml-breakdowns tw-items-stretch">{group.map(([title,dimensions])=><Breakdown key={tab+title} title={title} dimensions={dimensions} report={report} kind={kind} filters={filters} loading={loading} onPick={pick}/>)}</div>
  {(tab==='Geography'||tab==='Call clicks'||tab==='WhatsApp')&&<CountyMap rows={report?.kenya||[]} onSelect={region=>setFilters(f=>({...f,country:'KE',region,town:undefined}))}/>}
  {tab==='Conversions'&&<section className="card panel ml-conversion"><h3>Contact interaction rate</h3><strong>{report&&Number(totals.pageviews)>0?((Number(totals.phone||0)+Number(totals.whatsapp||0))/Number(totals.pageviews)*100).toFixed(1)+'%':'—'}</strong><p className="muted">Telephone and WhatsApp clicks per 100 pageviews. This is not a count of unique users or confirmed enquiries.</p></section>}
