@@ -40,7 +40,7 @@ function send(kind){
  if(pending.size>=40){failed++;lastReason='queue-full';return;}
  var seq=++serial;if(kind==='pageview'){latestPage=seq;lastResult=null;}else{latestClick=seq;lastClickKind=kind;lastClickResult=null;lastClickDelivery='fetch';}
  var body=JSON.stringify({site:id,event_id:eid,domain:domain,kind:kind,path:location.pathname,referrer:initial,campaign:campaign,...(researchGeo?{research_geo:researchGeo}:journeyFields()),...(kind==='pageview'&&!researchGeo?ids():{})});
- var j={id:eid,seq:seq,kind:kind,body:body,created:Date.now(),attempt:0,running:false,timer:null};
+ var j={id:eid,seq:seq,kind:kind,body:body,hasResearch:!!researchGeo,created:Date.now(),attempt:0,running:false,timer:null};
  pending.set(eid,j);deliver(j);
 }
 window.addEventListener('online',function(){pending.forEach(function(j){if(!j.running)deliver(j);});});
@@ -51,7 +51,7 @@ function capture(e){if(!e.isTrusted||e.type==='auxclick'&&e.button!==1)return;va
  var a=target.closest('a[href]');if(a){var kind=classify(a.getAttribute('href'),a);if(kind){send(kind);return;}}
  }}
 document.addEventListener('click',capture,true);document.addEventListener('auxclick',capture,true);
-function clearResearch(){researchGeneration++;researchGeo=null;if(researchCancel){researchCancel();researchCancel=null;}}
+function clearResearch(){researchGeneration++;researchGeo=null;pending.forEach(function(j){if(j.hasResearch)clearJob(j);});if(researchCancel){researchCancel();researchCancel=null;}}
 function startResearch(){
  if(!researchEnabled||researchStarted||!permitted()||!window.isSecureContext)return;
  researchStarted=true;var generation=researchGeneration,base=new URL(s.src).origin;
