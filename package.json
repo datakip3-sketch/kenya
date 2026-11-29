@@ -4,11 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/install-country-flags.mjs && node scripts/copy-vitals.mjs && node scripts/build-geo-engine.mjs && node scripts/build-geo-secondary.mjs && next build && node scripts/package-hcode.mjs",
+    "build": "node scripts/install-country-flags.mjs && node scripts/copy-vitals.mjs && node scripts/build-geo-engine.mjs && node scripts/build-geo-secondary.mjs && node scripts/build-research-geo.mjs && next build && node scripts/package-hcode.mjs",
     "start": "node .output/server/index.mjs",
     "test": "node --test tests/*.test.mjs",
     "predev": "node scripts/install-country-flags.mjs",
-    "geo:build": "node scripts/build-geo-engine.mjs && node scripts/build-geo-secondary.mjs"
+    "geo:build": "node scripts/build-geo-engine.mjs && node scripts/build-geo-secondary.mjs",
+    "geo:research:build": "node scripts/build-research-geo.mjs"
   },
   "dependencies": {
     "next": "15.5.12",
@@ -20,6 +21,9 @@
     "postcss": "8.4.49",
     "autoprefixer": "10.4.20",
     "parse5": "7.2.1",
-    "maxmind": "4.3.29"
+    "maxmind": "4.3.29",
+    "@turf/turf": "7.4.0",
+    "fflate": "0.8.2",
+    "esbuild": "0.25.12"
   }
 }
