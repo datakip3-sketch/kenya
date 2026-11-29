@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 
 const groups=[
- ['Analytics',['Your websites','Overview','Traffic sources','Geography','Pages & content','Devices','Audience & sessions','Core Web Vitals']],
+ ['Analytics',['Your websites','Overview','Traffic sources','Geography','Pages & content','Devices','Audience & sessions','Visitor journeys','Core Web Vitals']],
  ['Engagement',['Call clicks','WhatsApp','Events','Conversions','Campaign builder','Lead management']],
  ['Business',['Revenue','Monitoring','Reports']],
  ['Workspace',['Team','Email alerts','Billing','Settings & install']],
