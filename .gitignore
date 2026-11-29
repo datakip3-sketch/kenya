@@ -14,3 +14,7 @@ public/js/web-vitals.iife.js
 /data/geo-secondary/
 /data/geo-secondary.building/
 /data/geo-secondary.previous/
+
+/public/datakip-research-geography.json
+/public/datakip-research-geography.json.tmp
+/public/js/research-geo.js
