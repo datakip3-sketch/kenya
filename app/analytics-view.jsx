@@ -1,4 +1,5 @@
 'use client';
+import {chartPath} from '../lib/smooth-chart.mjs';
 import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {Icon,SourceIcon,DeviceIcon} from './icons';
 import {CountyFlag} from './county-flag';
@@ -59,21 +60,21 @@ function chartData(report,days,hourly){
  return Array.from({length:days+1},(_,i)=>{const key=dayString(new Date(now-(days-i)*86400000));return {label:key,short:key.slice(5),value:by.get(key)||0}});
 }
 function Timeline({report,days,kind,loading}){
- const [hourly,H]=useState(false),[hover,S]=useState(null),[mode,M]=useState('line');const id=useId().replaceAll(':','');
+ const [hourly,H]=useState(false),[hover,S]=useState(null),[mode,M]=useState('line'),[smooth,SetSmooth]=useState(true);const id=useId().replaceAll(':','');
  const points=useMemo(()=>chartData(report,days,hourly),[report,days,hourly]);
  const W=880,HEIGHT=260,left=58,right=18,top=20,bottom=35,plotW=W-left-right,plotH=HEIGHT-top-bottom;
  const max=Math.max(1,...points.map(p=>p.value)),step=Math.max(1,Math.ceil(max/4)),upper=step*4;
  const x=i=>left+(points.length<=1?plotW/2:i*plotW/(points.length-1));const y=v=>top+plotH-v/upper*plotH;
- const line=points.map((p,i)=>(i?'L':'M')+x(i)+' '+y(p.value)).join(' ');
+ const line=chartPath(points.map((p,i)=>[x(i),y(p.value)]),smooth);
  const area=points.length?line+' L'+x(points.length-1)+' '+(top+plotH)+' L'+x(0)+' '+(top+plotH)+' Z':'';
  const active=hover===null?null:points[Math.min(hover,points.length-1)];
  const activeIndex=active?Math.min(hover,points.length-1):null;
  function pointer(e){if(!points.length)return;const r=e.currentTarget.getBoundingClientRect(),raw=(e.clientX-r.left)/r.width*W;S(Math.max(0,Math.min(points.length-1,Math.round((raw-left)/plotW*(points.length-1)))));}
- return <div className="ml-chart"><div className="ml-chart-head tw-flex-wrap"><div><h3>{names[kind]||kind} over time</h3><p className="muted">{hourly?'Hour of day, combined across the selected period':'Daily totals · Africa/Nairobi'}{loading?' · Updating…':''}</p></div><div className="ml-chart-controls"><div className="ml-tabs"><button className={!hourly?'active':''} aria-pressed={!hourly} onClick={()=>{H(false);S(null)}}>Daily</button><button className={hourly?'active':''} aria-pressed={hourly} onClick={()=>{H(true);S(null)}}>Hourly</button></div><div className="ml-tabs"><button className={mode==='line'?'active':''} aria-pressed={mode==='line'} onClick={()=>M('line')}>Line</button><button className={mode==='bar'?'active':''} aria-pressed={mode==='bar'} onClick={()=>M('bar')}>Bars</button></div></div></div>
+ return <div className="ml-chart"><div className="ml-chart-head tw-flex-wrap"><div><h3>{names[kind]||kind} over time</h3><p className="muted">{hourly?'Hour of day, combined across the selected period':'Daily totals · Africa/Nairobi'}{loading?' · Updating…':''}</p></div><div className="ml-chart-controls"><div className="ml-tabs"><button className={!hourly?'active':''} aria-pressed={!hourly} onClick={()=>{H(false);S(null)}}>Daily</button><button className={hourly?'active':''} aria-pressed={hourly} onClick={()=>{H(true);S(null)}}>Hourly</button></div><div className="ml-tabs"><button className={mode==='line'?'active':''} aria-pressed={mode==='line'} onClick={()=>M('line')}>Line</button><button className={mode==='bar'?'active':''} aria-pressed={mode==='bar'} onClick={()=>M('bar')}>Bars</button></div>{mode==='line'&&<div className="ml-tabs"><button className={smooth?'active':''} aria-pressed={smooth} onClick={()=>SetSmooth(true)}>Smooth</button><button className={!smooth?'active':''} aria-pressed={!smooth} onClick={()=>SetSmooth(false)}>Straight</button></div>}</div></div>
  {!report?<div className="ml-chart-skeleton tw-animate-pulse motion-reduce:tw-animate-none" aria-label="Loading chart"/>:<div className="ml-chart-stage"><svg viewBox={'0 0 '+W+' '+HEIGHT} preserveAspectRatio="xMidYMid meet" role="img" aria-label={(names[kind]||kind)+' trend'} tabIndex={0} onPointerMove={pointer} onPointerLeave={()=>S(null)} onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();S(v=>Math.max(0,Math.min(points.length-1,(v??0)+(e.key==='ArrowRight'?1:-1))))}}}>
- <defs><linearGradient id={'ml-'+id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2B7A78" stopOpacity=".25"/><stop offset="100%" stopColor="#2B7A78" stopOpacity=".015"/></linearGradient></defs>
+ <defs><linearGradient id={'ml-'+id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2B7A78" stopOpacity=".17"/><stop offset="100%" stopColor="#2B7A78" stopOpacity=".015"/></linearGradient></defs>
  {[0,1,2,3,4].map(i=><g key={i}><line x1={left} x2={W-right} y1={y(i*step)} y2={y(i*step)} stroke="#DEF2F1" strokeDasharray={i?'4 4':undefined}/><text x={left-12} y={y(i*step)+4} textAnchor="end" fill="#51696b" fontSize="11">{fmt(i*step)}</text></g>)}
- {mode==='line'?<><path d={area} fill={'url(#ml-'+id+')'}/><path d={line} fill="none" stroke="#2B7A78" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/></>:points.map((p,i)=><rect key={p.label} x={x(i)-Math.min(13,plotW/Math.max(2,points.length)*.32)} y={y(p.value)} width={Math.min(26,plotW/Math.max(2,points.length)*.64)} height={Math.max(0,top+plotH-y(p.value))} rx="3" fill="#2B7A78" opacity=".8"/>)}
+ {mode==='line'?<><path d={area} fill={'url(#ml-'+id+')'}/><path d={line} fill="none" stroke="#2B7A78" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round"/></>:points.map((p,i)=><rect key={p.label} x={x(i)-Math.min(13,plotW/Math.max(2,points.length)*.32)} y={y(p.value)} width={Math.min(26,plotW/Math.max(2,points.length)*.64)} height={Math.max(0,top+plotH-y(p.value))} rx="3" fill="#2B7A78" opacity=".8"/>)}
  {points.map((p,i)=>(i===0||i===points.length-1||i%Math.ceil(points.length/7)===0)&&<text key={p.label} x={x(i)} y={HEIGHT-12} textAnchor={i===0?'start':i===points.length-1?'end':'middle'} fill="#51696b" fontSize="11">{p.short}</text>)}
  {active&&<g><line x1={x(activeIndex)} x2={x(activeIndex)} y1={top} y2={top+plotH} stroke="#3AAFA9" strokeDasharray="4 4"/><circle cx={x(activeIndex)} cy={y(active.value)} r="5" fill="#2B7A78" stroke="white" strokeWidth="2"/></g>}
  </svg>{active&&<div className="ml-chart-tip" role="status"><b>{active.label}</b><span>{names[kind]||kind}: <strong>{fmt(active.value)}</strong></span></div>}{!points.some(p=>p.value>0)&&<div className="ml-zero-chart">No recorded activity for this period</div>}</div>}</div>

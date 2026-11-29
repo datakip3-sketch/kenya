@@ -1,6 +1,6 @@
 {
   "application": "DataKip",
-  "release": "visitor-journeys-20261129-r34",
+  "release": "smooth-session-names-20261129-r35",
   "supabaseProject": "zlvzzbzslzhfttncgtbf",
   "startCommand": "node .output/server/index.mjs"
 }
